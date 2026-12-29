@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="ReviewReply">
+<title>ReviewReply AI</title>
+<style>
+:root{--ink:#14213d;--cobalt:#2747d9;--mist:#f2f4fa;--line:#dbe0ee;--gold:#f2a900;--mint:#dcf3e7;--soft:#525c73;--red:#b91c1c;
+--display:"Bricolage Grotesque","Avenir Next",-apple-system,system-ui,sans-serif;--body:-apple-system,BlinkMacSystemFont,"Instrument Sans","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--mist);color:var(--ink);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,.big{font-family:var(--display);font-weight:800;line-height:1.1;letter-spacing:-.01em}
+h1{font-size:30px}h2{font-size:21px}h3{font-size:19px}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+header,main{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{display:flex;justify-content:space-between;align-items:center;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:14px}
+.logo{font:800 20px var(--display)}.logo span{background:var(--gold);border-radius:6px;padding:0 6px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:space-around;background:#fff;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{border-radius:99px;padding:8px;font-size:13px;font-weight:600;color:var(--soft)}
+nav button[aria-current]{background:var(--ink);color:#fff}
+main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.stack>*+*{margin-top:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:24px;padding:20px;min-width:0}
+.btn{border-radius:99px;padding:12px 20px;font-weight:600}
+.blue{background:var(--cobalt);color:#fff}.dark{background:var(--ink);color:#fff}.outline{background:#fff;border:1px solid var(--line)}.danger{background:var(--red);color:#fff}
+.link{color:var(--cobalt);font-weight:600}.red-text{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.between{justify-content:space-between}
+.muted{color:var(--soft)}.small{font-size:14px}
+label,.label{display:block;font-size:14px;font-weight:600}
+.field{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;font-size:16px;font-weight:400;-webkit-appearance:none;appearance:none}
+textarea.field{min-height:130px;resize:vertical}textarea.tall{min-height:260px}
+.tones{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.tones button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 4px;font-size:14px;font-weight:600}
+.tones button[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.stars{display:inline-flex;gap:3px}.stars svg{width:18px;height:18px;fill:var(--line)}.stars svg.on{fill:var(--gold)}
+.stars button{padding:4px}.stars button svg{width:34px;height:34px}
+.note{background:var(--mint);border-radius:12px;padding:12px;font-size:14px}
+.error{background:#fef2f2;color:#991b1b;border-radius:12px;padding:12px}
+.grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.hero h1{font-size:44px;line-height:1.02}
+.reply-bubble{background:var(--cobalt);color:#fff;border-radius:0 24px 24px 24px;padding:20px;margin:-8px 0 0 24px;position:relative;box-shadow:0 14px 28px rgba(20,33,61,.2)}
+.steps{list-style:none}.steps li{border-top:2px solid var(--ink);padding-top:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:20px}.big{font-size:30px}
+.bar{height:8px;background:var(--mist);border-radius:99px;overflow:hidden;margin-top:12px}.bar div{height:100%;background:var(--cobalt)}
+.item{display:block;width:100%;text-align:left;padding:12px 0;border-top:1px solid var(--line)}
+.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote{border-left:4px solid var(--cobalt);padding-left:14px;margin-top:12px;white-space:pre-wrap}
+.wrap{overflow-wrap:anywhere}
+.plan.current{border:2px solid var(--cobalt)}.plan ul{list-style:none;margin:18px 0}
+.plan .big{font-size:36px}
+#preview-warning{background:var(--gold);padding:14px 16px;font-weight:600}
+@media(min-width:760px){nav{position:static;border:0;background:none;padding:0;gap:4px}main{padding-bottom:40px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.three{grid-template-columns:repeat(3,minmax(0,1fr))}.tones{grid-template-columns:repeat(4,1fr)}.stats{grid-template-columns:repeat(4,1fr)}.hero h1{font-size:58px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div id="preview-warning">This is only a preview, so the buttons will not work. Open this page from a web link in Safari.</div>
+<header>
+  <button class="logo" data-go="home">ReviewReply <span>AI</span></button>
+  <nav aria-label="Main" id="nav"></nav>
+</header>
+<main id="main"></main>
+
+<script>
+(function () {
+"use strict";
+
+/* ===== 1. Settings you can change ===== */
+var TONES = ["Professional", "Friendly", "Casual", "Apologetic"];
+var PAGES = [["home","Home"],["dashboard","Dashboard"],["reply","Reply"],["history","History"],["pricing","Pricing"]];
+var PLANS = [
+  {id:"free", name:"Free", inr:0, usd:0, limit:10},
+  {id:"pro", name:"Pro", inr:799, usd:12, limit:200},
+  {id:"business", name:"Business", inr:2499, usd:35, limit:0} /* 0 means unlimited */
+];
+var SAMPLE = {business:"Corner Cup Café", customer:"Priya", rating:3,
+  review:"Coffee was lovely and the staff were kind, but we waited almost 25 minutes for two sandwiches."};
+
+/* ===== 2. Saving on this phone ===== */
+var canSave = true;
+function load(key, fallback) {
+  try { var v = JSON.parse(localStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { canSave = false; }
+}
+function emptyForm() { return {business:"", customer:"", rating:0, review:"", tone:"Professional"}; }
+var state = {
+  history: load("rr_history", []),
+  plan: load("rr_plan", "free"),
+  usage: load("rr_usage", {month:"", count:0}),
+  form: load("rr_form", emptyForm()),
+  reply: load("rr_reply", {text:"", id:null}),
+  page: "home", demoTone: "Friendly", currency: "inr", error: "", note: "", q: "", filter: "All", confirmId: null, variant: 0
+};
+function saveDraft() { store("rr_form", state.form); store("rr_reply", state.reply); }
+function month() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1); }
+function used() { return state.usage.month === month() ? state.usage.count : 0; }
+function plan() { return PLANS.filter(function (p) { return p.id === state.plan; })[0] || PLANS[0]; }
+
+/* ===== 3. Reply generator (smart templates, runs on your phone) ===== */
+var TOPICS = [
+  {words:/\b(wait|waited|waiting|slow|delay|delayed|late|queue|quick|quickly|fast|prompt)\b/i, name:"the waiting time", praise:"the quick service"},
+  {words:/\b(staff|team|service|waiter|waitress|server|receptionist|stylist|doctor|rude|helpful)\b/i, name:"the service", praise:"our team"},
+  {words:/\b(food|coffee|tea|meal|dish|sandwich|sandwiches|cake|pizza|biryani|taste|tasty|delicious|bland|stale|cold)\b/i, name:"the food and drinks", praise:"the food and drinks"},
+  {words:/\b(price|prices|expensive|overpriced|cheap|value|cost|charged|bill)\b/i, name:"the pricing", praise:"the value"},
+  {words:/\b(clean|dirty|hygiene|messy|smell|smelly|tidy|spotless)\b/i, name:"the cleanliness", praise:"how clean the place was"},
+  {words:/\b(haircut|facial|massage|treatment|colour|color|product|quality|repair|order|delivery)\b/i, name:"the quality", praise:"the quality"}
+];
+var BAD = /\b(bad|poor|rude|slow|cold|dirty|messy|smelly|stale|bland|expensive|overpriced|waited|waiting|delay|delayed|late|wrong|worst|terrible|awful|horrible|disappointed|disappointing|broken|never)\b/i;
+var GOOD = /\b(good|great|lovely|kind|nice|friendly|excellent|amazing|awesome|tasty|delicious|clean|spotless|tidy|quick|quickly|fast|prompt|helpful|best|perfect|loved|love|enjoyed|fantastic|wonderful)\b/i;
+var NOT = /\b(not|no|wasn't|weren't|isn't|aren't|didn't|wasn’t|weren’t|isn’t|aren’t|didn’t|hardly)\b/i;
+
+/* Looks at each part of the review and sorts topics into praise and complaints. */
+function readReview(text) {
+  var good = [], bad = [];
+  text.split(/[.!?;,\n]+|\bbut\b|\bhowever\b|\balthough\b/i).forEach(function (part) {
+    var isBad = BAD.test(part), isGood = GOOD.test(part);
+    if (NOT.test(part)) { isBad = isGood || isBad; isGood = false; }
+    var aboutWaiting = isBad && TOPICS[0].words.test(part);
+    TOPICS.forEach(function (t) {
+      /* "waited 25 minutes for sandwiches" is about the wait, not the food */
+      if (!t.words.test(part) || (aboutWaiting && t !== TOPICS[0])) return;
+      if (isBad && bad.indexOf(t.name) < 0) bad.push(t.name);
+      else if (isGood && !isBad && good.indexOf(t.praise) < 0) good.push(t.praise);
+    });
+  });
+  return {good: good.slice(0, 2), bad: bad.slice(0, 2)};
+}
+function join(list) { return list.join(" and "); }
+
+function generateReply(f, variant) {
+  var tone = f.tone, name = f.customer.trim(), biz = f.business.trim() || "our business";
+  var found = readReview(f.review), high = f.rating >= 4, low = f.rating <= 2;
+  function pick(list) { return list[variant % list.length]; }
+
+  var open = {
+    Professional: ["Dear " + (name || "valued customer") + ",", "Hello " + (name || "there") + ","],
+    Friendly: ["Hi " + (name || "there") + "!", "Hello " + (name || "friend") + "!"],
+    Casual: ["Hey " + (name || "there") + ",", "Hi " + (name || "there") + ","],
+    Apologetic: ["Dear " + (name || "valued customer") + ",", (name || "Hello") + ","]
+  }[tone];
+  var thanks = {
+    Professional: ["Thank you for taking the time to review " + biz + ".", "We appreciate your feedback about " + biz + "."],
+    Friendly: ["Thanks so much for visiting " + biz + " and sharing this.", "It's great to hear from you, and thanks for choosing " + biz + "."],
+    Casual: ["Thanks for the review!", "Thanks for dropping by " + biz + "."],
+    Apologetic: ["Thank you for telling us about your visit to " + biz + ".", "Thank you for your honest feedback."]
+  }[tone];
+
+  var lines = [pick(open), pick(thanks)];
+
+  if (found.good.length) {
+    var g = join(found.good);
+    lines.push({
+      Professional: pick(["We are pleased that you appreciated " + g + ".", "It is good to know that you valued " + g + "."]),
+      Friendly: pick(["We're so happy you enjoyed " + g + "!", "It made our day to hear you liked " + g + "."]),
+      Casual: pick(["Glad you liked " + g + "!", "Awesome that you enjoyed " + g + "."]),
+      Apologetic: pick(["We are glad you appreciated " + g + ".", "It is kind of you to mention " + g + "."])
+    }[tone]);
+  } else if (high) {
+    lines.push({Professional:"We are delighted that you had a positive experience.", Friendly:"We're thrilled you had a good time!", Casual:"So happy you had a good one.", Apologetic:"We are glad you had a positive experience."}[tone]);
+  }
+
+  if (found.bad.length) {
+    var b = join(found.bad);
+    lines.push({
+      Professional: pick(["We are sorry that " + b + " did not meet your expectations.", "We regret that you were let down by " + b + "."]),
+      Friendly: pick(["We're really sorry about " + b + ", and we want to do better.", "Sorry that " + b + " let you down."]),
+      Casual: pick(["Sorry about " + b + ", that's on us.", "Our bad on " + b + "."]),
+      Apologetic: pick(["We are truly sorry about " + b + ". You deserved better.", "Please accept our sincere apology for " + b + "."])
+    }[tone]);
+  } else if (!high) {
+    lines.push({Professional:"We are sorry your experience did not meet your expectations.", Friendly:"We're sorry we didn't get it quite right.", Casual:"Sorry we missed the mark.", Apologetic:"We are truly sorry that we let you down."}[tone]);
+  } else if (tone === "Apologetic") {
+    lines.push("If anything was less than perfect, we are sorry.");
+  }
+
+  var close;
+  if (high) close = {Professional:"We look forward to welcoming you again.", Friendly:"Hope to see you again very soon!", Casual:"Catch you next time!", Apologetic:"We hope to welcome you again."}[tone];
+  else if (low) close = {Professional:"Please contact us directly so that we can understand what happened.", Friendly:"Could you get in touch with us? We'd love to put things right.", Casual:"Drop us a message so we can sort it out.", Apologetic:"Please contact us directly. We would like the chance to put this right."}[tone];
+  else close = {Professional:"We hope to serve you better on your next visit.", Friendly:"We hope you'll pop in again and let us do better!", Casual:"Come see us again!", Apologetic:"We hope you will give us another chance."}[tone];
+  lines.push(close);
+
+  return lines[0] + " " + lines.slice(1).join(" ");
+}
+
+/* ===== 4. Drawing the screens ===== */
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+var STAR = '<path d="M12 2l3 6.6 7 .8-5.2 4.8 1.4 7.1-6.2-3.5-6.2 3.5 1.4-7.1L2 9.4l7-.8z"/>';
+function stars(value, clickable) {
+  var out = "";
+  for (var n = 1; n <= 5; n++) {
+    var svg = '<svg viewBox="0 0 24 24" aria-hidden="true" class="' + (n <= value ? "on" : "") + '">' + STAR + "</svg>";
+    out += clickable ? '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars" aria-pressed="' + (value === n) + '">' + svg + "</button>" : svg;
+  }
+  return '<span class="stars"' + (clickable ? ' role="group" aria-label="Star rating"' : ' role="img" aria-label="' + Number(value) + ' out of 5 stars"') + ">" + out + "</span>";
+}
+function tones(selected, attr) {
+  return '<div class="tones" role="group" aria-label="Tone">' + TONES.map(function (t) {
+    return '<button type="button" data-' + attr + '="' + t + '" aria-pressed="' + (t === selected) + '">' + t + "</button>";
+  }).join("") + "</div>";
+}
+
+var views = {
+  home: function () {
+    var demo = generateReply(Object.assign({}, SAMPLE, {tone: state.demoTone}), 0);
+    return '<div class="stack"><div class="grid two"><div class="hero stack"><h1>Answer every review, even the tough ones.</h1>' +
+      '<p class="muted">Paste a customer review, choose a tone, and get a reply you can edit and copy. Made for cafés, salons, shops and clinics.</p>' +
+      '<div class="row"><button class="btn blue" data-go="reply">Write a reply</button><button class="btn outline" data-go="pricing">See pricing</button></div></div>' +
+      '<div><div class="panel"><div class="row between"><strong>Priya</strong><span class="small muted">Sample review</span></div>' + stars(3) + "<p>" + esc(SAMPLE.review) + "</p></div>" +
+      '<div class="reply-bubble"><strong>Reply from Corner Cup Café</strong><p>' + esc(demo) + "</p></div>" +
+      '<p class="label" style="margin-top:16px">Tap a tone to change the reply</p>' + tones(state.demoTone, "demo") + "</div></div>" +
+      "<h2>How it works</h2><ol class=\"grid three steps\"><li><h3>1. Paste the review</h3><p class=\"muted\">Add the star rating and, if you like, the customer's name.</p></li>" +
+      '<li><h3>2. Pick a tone</h3><p class="muted">Professional, friendly, casual or apologetic.</p></li>' +
+      '<li><h3>3. Check and copy</h3><p class="muted">Edit anything you want, then paste it where the review was posted.</p></li></ol>' +
+      '<button class="btn dark" data-act="try">Try it with the sample review</button></div>';
+  },
+
+  dashboard: function () {
+    var h = state.history, p = plan(), u = used();
+    var avg = h.length ? (h.reduce(function (s, x) { return s + x.rating; }, 0) / h.length).toFixed(1) : "–";
+    var stats = [["Replies this month", u], ["Replies left", p.limit ? Math.max(p.limit - u, 0) : "Unlimited"], ["Average rating", avg],
+      ["1 and 2 star reviews", h.filter(function (x) { return x.rating <= 2; }).length]];
+    return '<div class="stack"><div class="row between"><h1>Dashboard</h1><button class="btn blue" data-go="reply">New reply</button></div>' +
+      '<div class="panel stats">' + stats.map(function (s) { return '<div><div class="small muted">' + s[0] + '</div><div class="big">' + s[1] + "</div></div>"; }).join("") + "</div>" +
+      '<div class="panel"><div class="row between small"><strong>' + p.name + ' plan (demo)</strong><button class="link" data-go="pricing">Change plan</button></div>' +
+      (p.limit ? '<div class="bar"><div style="width:' + Math.min(100, u / p.limit * 100) + '%"></div></div>' : "") + "</div>" +
+      '<div class="panel"><h2>Recent replies</h2>' + (h.length ? h.slice(0, 3).map(function (x) {
+        return '<button class="item" data-edit="' + Number(x.id) + '">' + stars(x.rating) + '<div class="clip">' + esc(x.review) + "</div></button>";
+      }).join("") : '<p class="muted">No replies yet. Tap “New reply” to write your first one.</p>') + "</div></div>";
+  },
+
+  reply: function () {
+    var f = state.form, r = state.reply;
+    return '<div class="grid two"><div class="panel stack"><h1>Write a reply</h1>' +
+      '<label>Business name<input class="field" data-field="business" maxlength="80" placeholder="Corner Cup Café" value="' + esc(f.business) + '"></label>' +
+      '<label>Customer name (optional)<input class="field" data-field="customer" maxlength="60" placeholder="Priya" value="' + esc(f.customer) + '"></label>' +
+      '<div><p class="label">Star rating</p>' + stars(f.rating, true) + "</div>" +
+      '<label>Customer review<textarea class="field" data-field="review" maxlength="2000" placeholder="Paste the review here (English)">' + esc(f.review) + "</textarea></label>" +
+      '<div><p class="label">Tone</p>' + tones(f.tone, "tone") + "</div>" +
+      (state.error ? '<p class="error" role="alert">' + esc(state.error) + "</p>" : "") +
+      '<div class="row"><button class="btn blue" data-act="generate">' + (r.text ? "Write it again" : "Generate reply") + "</button>" +
+      '<button class="btn outline" data-act="sample">Use sample review</button><button class="btn muted" data-act="clear">Clear</button></div></div>' +
+      '<div class="panel stack" id="result"><h2>Your reply</h2>' +
+      '<textarea class="field tall" data-reply aria-label="Generated reply, editable" placeholder="Your reply will appear here. You can edit it before copying.">' + esc(r.text) + "</textarea>" +
+      (state.note ? '<p class="note">' + esc(state.note) + "</p>" : "") +
+      '<div class="row"><button class="btn dark" data-copy="draft"' + (r.text ? "" : " disabled") + ">Copy response</button>" +
+      (r.id ? '<button class="link" data-go="history">Saved to history</button>' : "") + "</div></div></div>";
+  },
+
+  history: function () {
+    return '<div class="stack"><h1>Review history</h1>' +
+      (canSave ? "" : '<p class="error">Safari is not allowing this page to save. Turn off Private Browsing.</p>') +
+      '<input class="field" data-search aria-label="Search history" placeholder="Search reviews and replies" value="' + esc(state.q) + '">' +
+      '<select class="field" data-filter aria-label="Filter by tone">' + ["All"].concat(TONES).map(function (t) {
+        return "<option" + (t === state.filter ? " selected" : "") + ">" + t + "</option>";
+      }).join("") + '</select><div class="stack" id="list">' + historyList() + "</div></div>";
+  },
+
+  pricing: function () {
+    var c = state.currency;
+    return '<div class="stack"><h1>Pick a plan</h1><p class="muted">These are example prices for the prototype. Nothing is charged.</p>' +
+      '<div class="row"><button class="btn ' + (c === "inr" ? "dark" : "outline") + '" data-cur="inr">₹ Rupees</button><button class="btn ' + (c === "usd" ? "dark" : "outline") + '" data-cur="usd">$ Dollars</button></div>' +
+      '<div class="grid three">' + PLANS.map(function (p) {
+        var now = p.id === state.plan;
+        return '<div class="panel plan' + (now ? " current" : "") + '"><h2>' + p.name + '</h2><p><span class="big">' + (c === "inr" ? "₹" : "$") + p[c].toLocaleString("en-IN") + "</span> a month</p>" +
+          "<ul><li>✓ " + (p.limit ? p.limit + " replies a month" : "Unlimited replies") + "</li><li>✓ All 4 tones</li><li>✓ Reply history</li></ul>" +
+          '<button class="btn blue" data-plan="' + p.id + '"' + (now ? " disabled" : "") + ">" + (now ? "Current plan" : "Switch to " + p.name) + "</button></div>";
+      }).join("") + "</div></div>";
+  }
+};
+
+function historyList() {
+  var q = state.q.toLowerCase();
+  var shown = state.history.filter(function (h) {
+    return (state.filter === "All" || h.tone === state.filter) && (h.review + " " + h.reply + " " + h.customer).toLowerCase().indexOf(q) >= 0;
+  });
+  if (!shown.length) return '<div class="panel stack"><p>' + (state.history.length ? "Nothing matches. Try another word or tone." : "Your replies will be saved here.") + "</p>" +
+    (state.history.length ? "" : '<button class="btn blue" data-go="reply">Write a reply</button>') + "</div>";
+  return shown.map(function (h) {
+    var id = Number(h.id);
+    return '<article class="panel wrap"><div class="row between">' + stars(h.rating) + '<span class="small muted">' + esc(h.tone) + ", " + new Date(id).toLocaleDateString() + "</span></div>" +
+      '<p class="muted">' + (h.customer ? "<strong>" + esc(h.customer) + ":</strong> " : "") + esc(h.review) + '</p><p class="quote">' + esc(h.reply) + "</p>" +
+      '<div class="row" style="margin-top:14px"><button class="btn dark" data-copy="' + id + '">Copy response</button><button class="btn outline" data-edit="' + id + '">Edit</button>' +
+      (state.confirmId === id ? '<button class="btn danger" data-delete="' + id + '">Yes, delete</button><button class="btn" data-act="keep">Keep</button>'
+        : '<button class="btn red-text" data-ask="' + id + '">Delete</button>') + "</div></article>";
+  }).join("");
+}
+
+function render() {
+  document.getElementById("main").innerHTML = views[state.page]();
+  document.getElementById("nav").innerHTML = PAGES.map(function (p) {
+    return '<button data-go="' + p[0] + '"' + (p[0] === state.page ? ' aria-current="page"' : "") + ">" + p[1] + "</button>";
+  }).join("");
+}
+
+/* ===== 5. What happens when you tap ===== */
+function go(page) {
+  state.page = page; state.confirmId = null;
+  try { history.replaceState(null, "", "#" + page); } catch (e) {}
+  render(); window.scrollTo(0, 0);
+}
+function resetResult() { state.reply = {text:"", id:null}; state.note = ""; state.error = ""; }
+function find(id) { return state.history.filter(function (h) { return h.id === id; })[0]; }
+
+function makeReply() {
+  var f = state.form, p = plan();
+  state.error = "";
+  if (!f.rating) state.error = "Tap a star rating first.";
+  else if (f.review.trim().length < 5) state.error = "Paste the customer's review first.";
+  else if (p.limit && used() >= p.limit) state.error = "You have used all " + p.limit + " replies on the " + p.name + " plan. Open Pricing to switch plans.";
+  if (state.error) return render();
+
+  var text = generateReply(f, state.variant++);
+  var id = Date.now();
+  state.reply = {text:text, id:id};
+  state.history.unshift({id:id, business:f.business, customer:f.customer, rating:f.rating, review:f.review, tone:f.tone, reply:text});
+  state.history = state.history.slice(0, 100);
+  state.usage = {month:month(), count:used() + 1};
+  state.note = "Made from smart templates. Read it through before you post it.";
+  store("rr_history", state.history); store("rr_usage", state.usage); saveDraft();
+  render();
+  document.getElementById("result").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function copyText(text, button) {
+  function done(ok) {
+    button.textContent = ok ? "Copied" : "Press and hold the text to copy";
+    setTimeout(function () { button.textContent = "Copy response"; }, 2000);
+  }
+  function oldWay() {
+    var box = document.createElement("textarea");
+    box.value = text; box.setAttribute("readonly", ""); box.style.cssText = "position:fixed;top:0;opacity:0;font-size:16px";
+    document.body.appendChild(box); box.focus(); box.select(); box.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    box.remove(); done(ok);
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, oldWay);
+  else oldWay();
+}
+
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button");
+  if (!b) return;
+  var d = b.dataset;
+  if (d.go) go(d.go);
+  else if (d.demo) { state.demoTone = d.demo; render(); }
+  else if (d.tone) { state.form.tone = d.tone; saveDraft(); render(); }
+  else if (d.star) { state.form.rating = Number(d.star); saveDraft(); render(); }
+  else if (d.cur) { state.currency = d.cur; render(); }
+  else if (d.plan) { state.plan = d.plan; state.error = ""; store("rr_plan", d.plan); render(); }
+  else if (d.copy) { var item = d.copy === "draft" ? state.reply.text : find(Number(d.copy)).reply; copyText(item, b); }
+  else if (d.edit) {
+    var h = find(Number(d.edit));
+    state.form = {business:h.business, customer:h.customer, rating:h.rating, review:h.review, tone:h.tone};
+    resetResult(); state.reply = {text:h.reply, id:h.id}; saveDraft(); go("reply");
+  }
+  else if (d.ask) { state.confirmId = Number(d.ask); render(); }
+  else if (d.delete) {
+    var id = Number(d.delete);
+    state.history = state.history.filter(function (x) { return x.id !== id; });
+    if (state.reply.id === id) { state.reply.id = null; saveDraft(); }
+    state.confirmId = null; store("rr_history", state.history); render();
+  }
+  else if (d.act === "keep") { state.confirmId = null; render(); }
+  else if (d.act === "generate") makeReply();
+  else if (d.act === "sample") { state.form = Object.assign({}, SAMPLE, {tone:state.form.tone}); resetResult(); saveDraft(); render(); }
+  else if (d.act === "clear") { var biz = state.form.business; state.form = emptyForm(); state.form.business = biz; resetResult(); saveDraft(); render(); }
+  else if (d.act === "try") { state.form = Object.assign({}, SAMPLE, {tone:"Friendly"}); resetResult(); saveDraft(); go("reply"); }
+});
+
+/* Typing is saved as you go, without redrawing (so the keyboard stays open). */
+document.addEventListener("input", function (e) {
+  var t = e.target;
+  if (t.dataset.field) { state.form[t.dataset.field] = t.value; saveDraft(); }
+  else if (t.hasAttribute("data-reply")) {
+    state.reply.text = t.value; saveDraft();
+    var h = find(state.reply.id);
+    if (h) { h.reply = t.value; store("rr_history", state.history); }
+    document.querySelector('[data-copy="draft"]').disabled = !t.value;
+  }
+  else if (t.hasAttribute("data-search")) { state.q = t.value; document.getElementById("list").innerHTML = historyList(); }
+});
+document.addEventListener("change", function (e) {
+  if (e.target.hasAttribute("data-filter")) { state.filter = e.target.value; document.getElementById("list").innerHTML = historyList(); }
+});
+
+document.getElementById("preview-warning").remove();
+var start = location.hash.slice(1);
+if (views[start]) state.page = start;
+render();
+})();
+</script>
+</body>
+</html>
