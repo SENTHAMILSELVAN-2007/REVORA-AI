@@ -167,7 +167,7 @@ var RISK = words("sick|food poisoning|vomit\\w*|allerg\\w*|injur\\w*|unsafe|frau
 
 /* Specific hygiene problems. Mentioning one counts as a complaint, unless the review says there were none.
    [id, words to look for, English, Hindi, Spanish] */
-var BAD_SMELL = "(?:bad|foul|awful|horrible|terrible|strange|weird|nasty|damp|rotten|fishy|sewage|drain) (?:smell|odou?r)s?|smell(?:ed|s|t)? (?:really |very |so |a bit )?(?:bad|awful|horrible|terrible|foul|rotten|damp|fishy|off|of (?:drains?|sewage|damp|urine|garbage))|smell the (?:drains?|sewage|toilets?|garbage)|stinks?|stank|reek(?:s|ed|ing)?|stinking|stench|smelly|बदबू|दुर्गंध|mal olor|ol[ií]a (?:muy )?mal|hue?l[ea] mal|apest(?:a|aba|oso)";
+var BAD_SMELL = "(?:bad|foul|awful|horrible|terrible|strange|weird|nasty|damp|rotten|fishy|sewage|drain) (?:smell|odou?r)s?|smell(?:ed|s|t)? (?:really |very |so |a bit )?(?:bad|awful|horrible|terrible|foul|rotten|damp|fishy|off|of (?:drains?|sewage|damp|urine|garbage))|smell the (?:drains?|sewage|toilets?|garbage)|smell(?:ed|s|t)? of smoke|stinks?|stank|reek(?:s|ed|ing)?|stinking|stench|smelly|बदबू|दुर्गंध|mal olor|ol[ií]a (?:muy )?mal|hue?l[ea] mal|apest(?:a|aba|oso)";
 var ISSUES = [
   ["flies", "(?<!time )flies|fly problem|a fly|fly (?:in|on) (?:my|our|the)|houseflies|मक्खी|मक्खियाँ|मक्खियां|मक्खियों|moscas?", "the flies", "मक्खियों", "las moscas"],
   ["mosquito", "mosquito(?:es|s)?|मच्छर|मच्छरों", "the mosquitoes", "मच्छरों", "los mosquitos"],
@@ -190,49 +190,200 @@ var DENIED = new RegExp("(?<![\\p{L}\\p{M}])(?:no|not a single|not any|without|z
 /* Where something happened is not what went wrong: "flies near our table" is not about the seating. */
 var PLACE = /\b(?:near|by|around|next to|beside|under|over|on|at) (?:our|the|my) (?:table|seats?|counter|food|plates?)\b|cerca de (?:nuestra|la) mesa|(?:हमारी )?(?:टेबल|मेज़|मेज) के (?:पास|आसपास)/ig;
 
-/* Reads the review piece by piece and sorts what it finds. */
+/* Specific problems. Order matters: the first match wins.
+   [id, words, English pattern ({t} = topic), English when no topic is named, Hindi, Spanish] */
+var PROBLEMS = [
+  ["lukewarm", "barely warm|lukewarm|tepid|not (?:very |that |quite )?(?:hot|warm)(?: enough)?|गुनगुन[ाी]|गर्म नहीं|tibi[oa]", "the {t} not being warm enough", "", "पर्याप्त गर्म न होना", "no estaba lo bastante caliente"],
+  ["attention", "(?:paid?|pay|paying|given?) (?:us |me )?(?:(?:a (?:bit|little) )?more |much |any |no |little )?attention|ignored|ignoring|(?:no one|nobody) (?:came|noticed|helped|looked|attended|answered|greeted|served)[^,]*|had to (?:ask|call|remind them)(?: (?:twice|thrice|again|three times|several times))?|inattentive|needs? (?:some |more )?attention|before (?:anyone|someone|anybody) (?:noticed|came|served|helped)[^,]*|ध्यान नहीं|अनदेखा|ni caso|nos ignor\\w+", "the lack of attention from the {t}", "the lack of attention you received", "ध्यान न देना", "falta de atención"],
+  ["expect", "not (?:quite |really |exactly )?what (?:i|we) (?:had )?(?:expected|hoped(?: for)?|ordered)|(?:expected|hoped for) (?:a lot |much |a bit |a little )?(?:more|better)|(?:below|short of|did(?:n['’]?t| not) (?:meet|match|live up to)) (?:my |our |the )?(?:expectations?|hype)|underwhelming|let down|left (?:a lot|much) to be desired|उम्मीद (?:के अनुसार|जैसा|जैसी) नहीं|no (?:fue|era) lo que (?:esperaba|esperábamos)|esperaba (?:más|algo mejor)", "the {t} not meeting your expectations", "your visit not being quite what you expected", "उम्मीद के अनुसार न होना", "no cumplió las expectativas"],
+  ["better", "(?:could|can) (?:have been|be|use)(?: a (?:bit|little|lot))? (?:better|improved|\\w+er)|(?:could|can) (?:have been|be) (?:a bit |a little )?more \\w+|could (?:do with|use) [^,]*|room for improvement|needs? (?:some )?(?:improvement|work)|i(?:['’]ve| have) had better|(?:was|is)n['’]?t the best|not the best|nothing (?:special|great|to write home about)|not as good as[^,]*|hit and miss|बेहतर हो सकता|बेहतर हो सकती|सुधार की|podría (?:haber sido |ser )?mejor|mejorable", "the {t} not being as good as it could have been", "your visit not being as good as it could have been", "बेहतर हो सकता था", "podría haber sido mejor"],
+  ["salty", "(?:too |very |so )?salty|too much salt|ज़्यादा नमक|salad[oa]", "the {t} being too salty", "", "ज़्यादा नमक", "demasiado salado"],
+  ["sweet", "too (?:sweet|sugary)|ज़्यादा मीठ[ाी]|demasiado dulce", "the {t} being too sweet", "", "ज़्यादा मीठा", "demasiado dulce"],
+  ["spicy", "too (?:spicy|hot to eat)|ज़्यादा तीखा|demasiado picante", "the {t} being too spicy", "", "ज़्यादा तीखा", "demasiado picante"],
+  ["bland", "bland|tasteless|flavou?rless|no (?:taste|flavou?r)|फीका|फीकी|sos[oa]|insípid[oa]", "the bland {t}", "", "फीका स्वाद", "sin sabor"],
+  ["stale", "stale|not fresh|बासी|rancio|no (?:estaba |era )?fresc[oa]", "the {t} not being fresh", "", "ताज़ा न होना", "no estaba fresco"],
+  ["raw", "raw|undercooked|half[- ]cooked|कच्चा|कच्ची|crud[oa]", "the undercooked {t}", "", "कच्चा होना", "poco hecho"],
+  ["burnt", "burnt|burned|overcooked|जला हुआ|quemad[oa]", "the burnt {t}", "", "जला हुआ होना", "quemado"],
+  ["texture", "soggy|oily|swimming in (?:oil|grease)|greasy|chewy|rubbery|too hard|too dry|dry|सख़्त|सूखा|grasient[oa]|sec[oa]", "the texture of the {t}", "", "बनावट", "textura"],
+  ["cold", "cold|ice[- ]cold|ठंडा|ठंडी|frí[oa]s?", "the cold {t}", "", "ठंडा होना", "estaba frío"],
+  ["rude", "rude(?:ly|ness)?|impolite|disrespectful|arrogant|attitude|shouted|बदतमीज़ी?|बदतमीज|groser[oa]s?", "the rude {t}", "the rudeness you experienced", "बदतमीज़ी", "mal trato"],
+  ["unfriendly", "unfriendly|unwelcoming|unhelpful|not (?:very |at all |that )?(?:friendly|helpful|polite|welcoming|kind|nice)|मददगार नहीं|no (?:fue|fueron|era|eran) (?:muy )?amables?", "the unhelpful manner of the {t}", "the unhelpful manner you experienced", "मददगार न होना", "poca amabilidad"],
+  ["slow", "slow(?:ly)?|sluggish|धीमा|धीमी|lent[oa]s?", "the slow {t}", "how slow things were", "देरी", "lentitud"],
+  ["late", "late|delayed|behind schedule|देर से|tarde", "the late {t}", "the delay", "देर से मिलना", "retraso"],
+  ["missing", "forgot(?:ten)?|missing|never (?:arrived|came|showed up)|didn['’]?t (?:arrive|come|show up|get)|नहीं आया|no llegó|falt(?:aba|ó)", "the missing {t}", "the item that did not arrive", "न मिलना", "no llegó"],
+  ["wrong", "wrong|incorrect|mixed up|mistake|गलत|equivocad[oa]", "the mistake with the {t}", "the mistake you described", "गलती", "error"],
+  ["broken", "broken|damaged|squashed|leaking|not working|(?:was|is)n['’]?t working|out of order|टूटा|टूटी|roto|rota", "the damaged {t}", "", "खराब हालत", "en mal estado"],
+  ["dirty", "dirty|filthy|messy|unhygienic|unclean|stained|गंदा|गंदी|गंदगी|suci[oa]s?", "the dirty {t}", "how unclean it was", "गंदगी", "suciedad"],
+  ["price", "overpriced|expensive|pricey|costly|not worth(?: (?:it|the (?:money|price)))?|महंगा|महंगी|महंगे|car[oa]s?", "the cost of the {t}", "the price you paid", "ज़्यादा कीमत", "precio alto"],
+  ["small", "(?:too |very )?(?:small|tiny)|(?:not|n['’]t) enough|बहुत कम|escas[oa]|muy pequeñ[oa]", "the small size of the {t}", "", "मात्रा कम होना", "poca cantidad"],
+  ["noisy", "noisy|too loud|शोर|ruidos[oa]", "the noise", "the noise", "शोर", "ruido"],
+  ["crowded", "crowded|cramped|भीड़|abarrotad[oa]", "the crowding", "the crowding", "भीड़", "demasiada gente"],
+  ["comfort", "uncomfortable|असुविधाजनक|incómod[oa]", "the uncomfortable {t}", "", "आरामदायक न होना", "incomodidad"],
+  ["noreturn", "(?:won['’]?t|will not|not going to|never) (?:be )?(?:com(?:e|ing) )?(?:back|return(?:ing)?)|never again|दोबारा नहीं|no volver(?:é|emos)", "", "whatever has put you off coming back", "दोबारा न आने का मन", "no querer volver"],
+  ["poor", "bad|poor|terrible|awful|horrible|worst|pathetic|disappoint(?:ed|ing|ment)?|mediocre|average|shrunk|would have liked|did(?:n['’]?t| not) even apologi[sz]e|खराब|बेकार|निराश|mal[oa]?s?|pésim[oa]|decepcion\\w*", "the poor experience with the {t}", "your disappointing experience", "निराशाजनक अनुभव", "mala experiencia"]
+].map(function (r) { return {id:r[0], re:words(r[1]), en:r[2], alone:r[3], hi:r[4], es:r[5]}; });
+function problem(id) { return PROBLEMS.filter(function (p) { return p.id === id; })[0]; }
+
+var LOCATION_TOPICS = ["washroom","staff","waiter","service"];
+var DURATION = /(\d+|an|one|two|three|half an)[\s-]*(hours?|hrs?|minutes?|mins?|घंटे|घंटा|मिनट|horas?|minutos?)/i;
+var TOOK = /\b(?:took|waited|waiting|wait) (?:us |me )?(?:only |just |a mere )?(?:over |almost |nearly |about |around )?(?:\d+|an|one|two|three|half an)[\s-]*(?:hours?|hrs?|minutes?|mins?)\b|\btook (?:forever|ages|so long|too long)\b|\bfor ages\b/i;
+var SARCASM = words("(?:love|loved|loving|enjoy|enjoyed|adore|adored) (?:the )?(?:wait(?:ing)?|being ignored|queu(?:e|ing))|(?:love|loved) (?:how|that|when|the way) [^,]*(?:cold|slow|rude|wrong|ignored|waited|dirty|stale)[^,]*|thanks?(?: you)?(?: so much| a lot)? for (?:the )?(?:cold|wrong|stale|raw|burnt|rude|long|nothing|ignoring|making)[^,]*|just what (?:i|we) (?:needed|wanted)|who doesn['’]?t (?:love|enjoy) [^,]*|(?:great|wonderful|amazing|fantastic|brilliant|lovely|perfect),? (?:another|more) [^,]*");
+/* A lone cheer such as "Wonderful!" says nothing specific, and next to a complaint it is often sarcasm. */
+var CHEER = /^\W*(?:(?:oh|wow|yeah|just|simply|so|really|well) )*(?:great|wonderful|amazing|fantastic|brilliant|lovely|perfect|awesome|nice|superb|excellent|good job|well done)(?: (?:job|stuff|work))?\W*$/i;
+
+function durationText(part) {
+  var m = part.match(DURATION);
+  if (!m) return null;
+  var n = m[1].toLowerCase(), hours = /^(h|घं)/i.test(m[2]);
+  var num = n === "an" || n === "one" ? 1 : n === "two" ? 2 : n === "three" ? 3 : n === "half an" ? 0.5 : Number(n);
+  return {num:num, hours:hours, minutes:hours ? num * 60 : num};
+}
+/* Finds the problem in one piece of text. "not cold" is not a complaint. */
+function findProblem(part) {
+  for (var i = 0; i < PROBLEMS.length; i++) {
+    var m = part.match(PROBLEMS[i].re);
+    if (!m) continue;
+    var before = part.slice(0, m.index).split(/\s+/).slice(-4).join(" ");
+    var after = part.slice(m.index + m[0].length);
+    if (PROBLEMS[i].id !== "noreturn" && (NEG.test(before) && !/wish|if only/i.test(part) || /^\s*(?:बिल्कुल )?नहीं/.test(after))) continue;
+    return PROBLEMS[i].id;
+  }
+  return null;
+}
+
+/* Reads the review piece by piece. Returns praise topics and one item for every complaint. */
 function analyse(text) {
-  var good = [], bad = [], unknown = [], praised = false;
-  function add(list, ids) { ids.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); }); }
-  String(text || "").split(/[.!?;\n।]+|(?<![\p{L}\p{M}])(?:despite|but|however|although|though|except|yet|लेकिन|मगर|पर(?=\s+[^,]*(?:था|थी|थे))|pero|aunque)(?![\p{L}\p{M}])/iu).forEach(function (sentence) {
-    var waiting = [], last = 0;
-    sentence.split(/,|(?<![\p{L}\p{M}])(?:and|और|y)(?![\p{L}\p{M}])/iu).forEach(function (part) {
-      if (!part.trim()) return;
+  var good = [], items = [], praised = false, sarcasm = false, cheers = 0, loosePraise = false, others = 0;
+  function addGood(ids) { ids.forEach(function (id) { if (id !== "unwell" && good.indexOf(id) < 0) good.push(id); }); }
+  function addItem(t, p, quote, extra) {
+    var key = t ? t + (p ? "-" + p : "") : p ? "x-" + p : "q-" + quote;
+    if (items.some(function (x) { return x.key === key; })) return;
+    if (p === null && t && items.some(function (x) { return x.topic === t; })) return;
+    items.push({key:key, topic:t, problem:p, quote:quote, time:extra || null});
+  }
+  var carried = [];
+  String(text || "").split(/[.!?;\n।]+/).forEach(function (full) {
+    /* "It was cold" in a new sentence still refers to the last thing named */
+    if (!/^\s*(?:it|they|this|that)\b/i.test(full)) carried = [];
+    full.split(/(?<![\p{L}\p{M}])(?:despite|but|however|although|though|except|yet|लेकिन|मगर|पर(?=\s+[^,]*(?:था|थी|थे))|pero|aunque)(?![\p{L}\p{M}])/iu).forEach(function (sentence) {
+    if (!sentence.trim()) return;
+    if (CHEER.test(sentence.trim())) { cheers++; return; }
+    others++;
+    var pending = [], lastTopics = carried, sentencePraise = [], sentenceSarcasm = false;
+    sentence.split(/,|(?<![\p{L}\p{M}])(?:and|also|plus|as well as|और|y)(?![\p{L}\p{M}])/iu).forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      if (CHEER.test(part)) { cheers++; return; }
       part = part.replace(/waiting (room|area)/ig, "lounge");
       var elsewhere = part.replace(PLACE, "");
       var ids = TOPICS.filter(function (t) { return t.re.test(t.issue ? part : elsewhere); }).map(function (t) { return t.id; });
       var issues = ids.filter(function (id) { return topic(id).issue; });
       if (issues.length) {
-        waiting = [];
-        if (DENIED.test(part)) { add(good, ["clean"]); praised = true; last = 1; return; }
-        /* name the actual problem, not the table or dish it happened near */
-        add(bad, issues.concat(ids.filter(function (id) { return ["washroom","staff","waiter","service"].indexOf(id) >= 0; })));
-        last = -1; return;
+        pending = [];
+        if (DENIED.test(part)) { addGood(["clean"]); praised = true; return; }
+        var place = ids.indexOf("washroom") >= 0 ? "washroom" : null;
+        issues.forEach(function (id) { addItem(id, null, part); });
+        if (place) addItem(place, "dirty", part);
+        var p2 = findProblem(part);
+        ids.forEach(function (id) { if (LOCATION_TOPICS.indexOf(id) > 0 && p2 && p2 !== "dirty") addItem(id, p2, part); });
+        lastTopics = [];
+        return;
       }
-      var score = 0;
-      if (ids.indexOf("washroom") >= 0) ids = ids.filter(function (id) { return id !== "clean"; });
+      if (ids.indexOf("washroom") >= 0 || ids.indexOf("room") >= 0) ids = ids.filter(function (id) { return id !== "clean"; });
       if (ids.indexOf("clean") >= 0) ids = ids.filter(function (id) { return id !== "seating"; });
-      if (NO_WAIT.test(part)) { score = 1; ids = ["wait"]; }
-      else if (FINE.test(part)) score = 1;
-      else if (NEG.test(part) && GOOD.test(part)) score = -1;
-      else if (NEG.test(part) && BAD.test(part)) score = /never|nunca/i.test(part) ? -1 : 0;
-      else if (BAD.test(part)) score = -1;
-      else if (GOOD.test(part)) score = 1;
-      /* "waited 25 minutes for sandwiches" is about the wait, not the sandwiches */
-      if (score < 0 && ids.indexOf("wait") >= 0) ids = ["wait"];
-      if (ids.indexOf("unwell") >= 0 && score < 0) ids = ["unwell"];
-      if (!score) { add(waiting, ids); return; }
-      var all = waiting.concat(ids); waiting = [];
-      if (score > 0) praised = true;
-      if (all.length) add(score > 0 ? good : bad, all.filter(function (id) { return score < 0 || id !== "unwell"; }));
-      else if (score < 0 && last >= 0) unknown.push(part.trim());
-      last = score;
+      if (NO_WAIT.test(part)) { praised = true; addGood(["wait"]); sentencePraise.push("wait"); return; }
+      if (FINE.test(part)) { praised = true; addGood(ids); if (!ids.length) loosePraise = true; return; }
+
+      var time = durationText(part), waiting = TOOK.test(part) || (ids.indexOf("wait") >= 0 && !!time);
+      if (waiting && time && /\b(?:only|just|a mere)\b/i.test(part)) {
+        if (time.minutes <= 15) { praised = true; addGood(["wait"]); return; }
+        if (time.minutes >= 30) sentenceSarcasm = true;
+      }
+      var mocking = SARCASM.test(part);
+      if (mocking) sentenceSarcasm = true;
+      var p = findProblem(part);
+      var negatedPraise = NEG.test(part) && GOOD.test(part) && !/wish|if only/i.test(part);
+      var wish = /\bi wish\b|\bif only\b|would(?:['’]ve| have)? been (?:nice|better|good|great)|काश|ojalá/i.test(part);
+      var other = BAD.test(part) && !(NEG.test(part) && !/never|nunca/i.test(part));
+      var isBad = !!p || waiting || mocking || negatedPraise || wish || other;
+      var isGood = !isBad && GOOD.test(part) && !NEG.test(part);
+
+      if (isGood) {
+        praised = true;
+        var got = pending.map(function (x) { return x.id; }).concat(ids); pending = [];
+        addGood(got); sentencePraise = sentencePraise.concat(got);
+        if (got.length) lastTopics = got; else loosePraise = true;
+        return;
+      }
+      if (!isBad) {
+        var mentioned = ids.filter(function (id) { return ["seating","parking","booking","room","order"].indexOf(id) < 0; });
+        if (mentioned.length) lastTopics = mentioned;
+        /* a bare "the food" before "and drinks were cold" shares the same problem */
+        if (ids.length && part.split(/\s+/).length <= 3) pending = pending.concat(ids.map(function (id) { return {id:id}; }));
+        return;
+      }
+      var subjects = pending.map(function (x) { return x.id; }).concat(ids); pending = [];
+      if (subjects.indexOf("unwell") >= 0) { addItem("unwell", null, part); return; }
+      if (waiting || (subjects.indexOf("wait") >= 0 && (!p || p === "slow" || p === "late" || p === "poor"))) {
+        var named = subjects.filter(function (id) { return id === "delivery" || id === "order"; })[0];
+        if (named && (p === "late" || p === "slow") && !time) addItem(named, p, part);
+        else addItem("wait", null, part, time);
+        return;
+      }
+      subjects = subjects.filter(function (id) { return id !== "wait"; });
+      if (subjects.indexOf("price") >= 0 && subjects.length > 1) subjects = subjects.filter(function (id) { return id !== "price"; });
+      if (!p && negatedPraise) p = "negated";
+      if (!p && wish) p = "better";
+      if (!subjects.length && lastTopics.length && p && p !== "expect" && p !== "noreturn" && p !== "negated") subjects = [lastTopics[lastTopics.length - 1]];
+      if (subjects.length) { subjects.forEach(function (id) { addItem(id, p, part); }); lastTopics = subjects; }
+      else if (p && p !== "negated" && problem(p).alone) addItem(null, p, part);
+      else addItem(null, null, part);
     });
+    if (sentenceSarcasm) {
+      sarcasm = true;
+      /* praise in a sarcastic sentence is not real praise */
+      good = good.filter(function (id) { return sentencePraise.indexOf(id) < 0 || ["service","staff","wait","waiter"].indexOf(id) < 0; });
+      loosePraise = false;
+    }
+    carried = lastTopics;
   });
-  /* A topic with both praise and complaint counts as a complaint. */
-  good = good.filter(function (id) { return bad.indexOf(id) < 0; });
-  return {good:good, bad:bad, unknown:unknown, praised:praised || good.length > 0, complaint:bad.length > 0 || unknown.length > 0};
+  });
+  if (items.length && cheers) sarcasm = true;
+  if (sarcasm && items.some(function (x) { return x.topic === "wait"; })) good = good.filter(function (id) { return ["service","wait"].indexOf(id) < 0; });
+  /* a cheer counts as praise only when it is all the review says */
+  if (!items.length && cheers && !others) { praised = true; loosePraise = true; }
+  var bad = [], unknown = [];
+  items.forEach(function (x) { if (x.topic && bad.indexOf(x.topic) < 0) bad.push(x.topic); if (!x.topic && !x.problem) unknown.push(x.quote); });
+  return {good:good, bad:bad, items:items, unknown:unknown, sarcasm:sarcasm, loosePraise:loosePraise && !sarcasm,
+    praised:good.length > 0 || (loosePraise && !sarcasm), complaint:items.length > 0};
 }
+
+/* The words used for one complaint. */
+function describe(item, lang) {
+  var t = item.topic ? topic(item.topic) : null, p = item.problem && item.problem !== "negated" ? problem(item.problem) : null;
+  if (item.topic === "wait" && item.time) {
+    var n = item.time.num, h = item.time.hours;
+    if (lang === "hi") return n + (h ? " घंटे" : " मिनट") + " के इंतज़ार";
+    if (lang === "es") return "la espera de " + n + (h ? (n === 1 ? " hora" : " horas") : " minutos");
+    return n === 0.5 ? "the half-hour wait" : "the " + n + "-" + (h ? "hour" : "minute") + " wait";
+  }
+  if (lang !== "en") {
+    if (t && p) return t[lang] + " (" + p[lang] + ")";
+    return t ? t[lang] : p ? p[lang] : "";
+  }
+  var noun = t ? t.en.replace(/^the /, "") : "";
+  if (item.problem === "negated") {
+    var adj = item.quote.match(/\b(?:not|wasn['’]?t|weren['’]?t|isn['’]?t|aren['’]?t)\s+(?:very |that |at all |really |quite )?([a-z]+)/i);
+    return "the " + noun + " not being " + (adj ? adj[1].toLowerCase() : "right");
+  }
+  if (t && (t.issue || item.topic === "unwell")) return t.en;
+  if (item.problem === "noreturn") return p.alone;
+  if (item.topic === "price" && (item.problem === "price" || !p)) return "the price";
+  if (item.problem === "attention" && t && ["staff","waiter","service","reception","stylist","doctor"].indexOf(item.topic) < 0) return "the " + noun + " needing attention";
+  if (t && p) return p.en.replace("{t}", noun);
+  return t ? t.en : p ? p.alone : "";
+}
+
 function topic(id) { return TOPICS.filter(function (t) { return t.id === id; })[0]; }
 
 /* Which kind of reply: "recovery" (negative handling), "balanced" or "thanks". */
@@ -263,6 +414,8 @@ var PHRASES = {
     closeThanks: ["We look forward to serving you again.", "Hope to see you again very soon!", "Catch you next time!", "We hope to have the pleasure of serving you again."],
     closeMid: ["We hope to serve you better next time.", "We hope you'll give us the chance to do even better!", "Hope next time is even better.", "We hope you will give us another chance."],
     closeLow: ["Please contact us directly so that we can understand what happened.", "Could you get in touch with us? We'd love to put things right.", "Drop us a message so we can sort it out.", "Please contact us directly. We would like the chance to put this right."],
+    alsoSorry: ["We also apologise for {x}.", "We're sorry about {x} too.", "Sorry about {x} as well.", "We are also truly sorry for {x}."],
+    quoted: ["We also note your comment, “{q}”, and we are sorry.", "You told us “{q}”, and we're really sorry about that.", "You said “{q}”, sorry about that.", "We read your words, “{q}”, and we are truly sorry."],
     contact: "You can reach us at {c}.", business: "our business"
   },
   hi: {
@@ -281,6 +434,8 @@ var PHRASES = {
     closeThanks: ["आपकी फिर से सेवा करने की प्रतीक्षा रहेगी।", "जल्द फिर मिलेंगे!", "अगली बार फिर मिलते हैं!", "आशा है हमें आपकी सेवा का अवसर फिर मिलेगा।"],
     closeMid: ["अगली बार हम बेहतर सेवा देने की आशा करते हैं।", "उम्मीद है आप हमें और बेहतर करने का मौका देंगे!", "अगली बार और बढ़िया होगा।", "आशा है आप हमें एक और अवसर देंगे।"],
     closeLow: ["कृपया हमसे सीधे संपर्क करें, ताकि हम पूरी बात समझ सकें।", "क्या आप हमसे बात कर सकते हैं? हम इसे ठीक करना चाहते हैं।", "हमें एक मैसेज कर दीजिए, देख लेते हैं।", "कृपया हमसे सीधे संपर्क करें और हमें इसे सुधारने का अवसर दें।"],
+    alsoSorry: ["{x} के लिए भी हमें खेद है।", "{x} के लिए भी हमें अफ़सोस है।", "{x} के लिए भी सॉरी।", "{x} के लिए भी हम क्षमा चाहते हैं।"],
+    quoted: ["आपने लिखा “{q}”, इसके लिए हमें खेद है।", "आपने बताया “{q}”, इसका हमें सच में अफ़सोस है।", "आपने कहा “{q}”, उसके लिए सॉरी।", "आपके शब्द “{q}” पढ़कर हम क्षमा चाहते हैं।"],
     contact: "आप हमसे {c} पर संपर्क कर सकते हैं।", business: "हमारे काम"
   },
   es: {
@@ -299,6 +454,8 @@ var PHRASES = {
     closeThanks: ["Esperamos atenderle de nuevo.", "¡Esperamos verte pronto!", "¡Hasta la próxima!", "Será un placer atenderle de nuevo."],
     closeMid: ["Esperamos atenderle mejor la próxima vez.", "¡Ojalá nos dejes hacerlo aún mejor!", "La próxima, mejor.", "Esperamos que nos dé otra oportunidad."],
     closeLow: ["Le rogamos que se ponga en contacto con nosotros directamente.", "¿Nos escribes directamente? Queremos arreglarlo.", "Mándanos un mensaje y lo vemos.", "Le rogamos que nos contacte y nos permita solucionarlo."],
+    alsoSorry: ["También lamentamos {x}.", "Y sentimos también {x}.", "Perdona también por {x}.", "Le pedimos disculpas también por {x}."],
+    quoted: ["Tomamos nota de su comentario “{q}” y lo lamentamos.", "Nos cuentas que “{q}” y lo sentimos mucho.", "Dices que “{q}”, perdona.", "Leemos sus palabras “{q}” y le pedimos disculpas."],
     contact: "Contacto: {c}.", business: "nuestro negocio"
   }
 };
@@ -307,11 +464,9 @@ function localReply(f, variant) {
   var lang = PHRASES[f.lang] ? f.lang : "en", L = PHRASES[lang], i = Math.max(TONES.indexOf(f.tone), 0);
   var found = analyse(f.review), mode = modeOf(f), skip = f.skip || [];
   var good = found.good.filter(function (id) { return skip.indexOf(id) < 0; });
-  var bad = found.bad.filter(function (id) { return skip.indexOf(id) < 0; });
-  function names(ids) {
-    var n = ids.map(function (id) { return topic(id)[lang]; });
-    return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + L.and + n[n.length - 1];
-  }
+  var items = found.items.filter(function (x) { return skip.indexOf(x.key) < 0; });
+  function join(n) { return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + L.and + n[n.length - 1]; }
+  function names(ids) { return join(ids.map(function (id) { return topic(id)[lang]; })); }
   function pick(v) { v = v[i]; return Array.isArray(v) ? v[variant % v.length] : v; }
 
   var name = f.customer.trim() || L.guest[i];
@@ -320,13 +475,22 @@ function localReply(f, variant) {
   if (mode !== "thanks" && i === 1) lines[0] = lines[0].replace(/!$/, ",").replace(/^¡(.*),$/, "$1:");
 
   if (good.length) lines.push(pick(L.praise).replace("{x}", names(good)));
-  else if (mode === "thanks" || found.praised) lines.push(pick(L.generalPraise));
+  /* general praise only when it is real: never beside sarcasm, never invented */
+  else if (found.loosePraise && !(f.rating && f.rating <= 2)) lines.push(pick(L.generalPraise));
 
   if (mode !== "thanks") {
-    var named = bad.filter(function (id) { return id !== "unwell"; });
-    if (bad.indexOf("unwell") >= 0) lines.push(pick(L.unwell));
-    if (named.length) lines.push(pick(mode === "balanced" && f.rating >= 4 ? L.note : L.sorry).replace("{x}", names(named)));
-    if (found.unknown.length) lines.push(pick(bad.length ? L.other : L.sorryAll));
+    var unwell = items.some(function (x) { return x.topic === "unwell"; });
+    var named = [], quoted = [];
+    items.forEach(function (x) {
+      if (x.topic === "unwell") return;
+      var words = describe(x, lang);
+      if (words) { if (named.indexOf(words) < 0) named.push(words); } else quoted.push(x.quote);
+    });
+    if (unwell) lines.push(pick(L.unwell));
+    var line = mode === "balanced" && f.rating >= 4 ? L.note : L.sorry;
+    for (var k = 0; k < named.length; k += 3) lines.push(pick(k ? L.alsoSorry : line).replace("{x}", join(named.slice(k, k + 3))));
+    /* anything we cannot classify is repeated in the customer's own words, so it is not skipped */
+    quoted.forEach(function (q) { lines.push(q.length <= 120 ? pick(L.quoted).replace("{q}", q) : pick(L.other)); });
     if (!found.complaint) lines.push(pick(f.rating && f.rating <= 2 || mode === "recovery" ? L.lowText : L.midText));
   }
   lines.push(pick(mode === "recovery" ? L.closeLow : mode === "balanced" ? L.closeMid : L.closeThanks));
@@ -385,8 +549,10 @@ function handlingBox() {
   if (!f.rating && !f.review.trim()) return '<div id="handling"></div>';
   function chips(ids, label) {
     return ids.length ? '<p class="label">' + label + '</p><div class="row">' + ids.map(function (id) {
-      var off = f.skip.indexOf(id) >= 0;
-      return '<button type="button" class="chip" data-skip="' + id + '" aria-pressed="' + !off + '">' + topic(id).en.replace("the ", "") + "</button>";
+      var key = typeof id === "string" ? id : id.key;
+      var text = typeof id === "string" ? topic(id).en.replace(/^the /, "") : describe(id, "en").replace(/^the /, "") || "“" + id.quote + "”";
+      var off = f.skip.indexOf(key) >= 0;
+      return '<button type="button" class="chip" data-skip="' + esc(key) + '" aria-pressed="' + !off + '">' + esc(text) + "</button>";
     }).join("") + "</div>" : "";
   }
   var mismatch = f.rating >= 4 && found.complaint ? "High rating, but the text contains a complaint." :
@@ -396,9 +562,9 @@ function handlingBox() {
     (mismatch ? '<p class="note">' + mismatch + "</p>" : "") +
     (mode === "thanks" && found.complaint ? '<p class="error">Appreciative style will not answer the complaint in this review.</p>' : "") +
     (RISK.test(f.review) ? '<p class="error"><strong>Check before replying.</strong> This review mentions a possible safety, money or legal issue.</p>' : "") +
-    chips(found.good, "Praise picked up") + chips(found.bad, "Complaints picked up") +
-    (found.good.length || found.bad.length ? '<p class="small muted">Tap a topic to leave it out of the reply.</p>' : f.review.trim() ? '<p class="small muted">No specific topic recognised, so the reply stays general.</p>' : "") +
-    (found.unknown.length ? '<p class="note"><strong>Not recognised, add this yourself:</strong> “' + found.unknown.map(esc).join("”, “") + "”</p>" : "") +
+    chips(found.good, "Praise picked up") + chips(found.items, "Complaints picked up") + (found.sarcasm ? '<p class="note">This review may be sarcastic. Read the reply carefully.</p>' : "") +
+    (found.good.length || found.items.length ? '<p class="small muted">Tap a topic to leave it out of the reply.</p>' : f.review.trim() ? '<p class="note"><strong>No topic recognised.</strong> Read the review yourself: it may contain a complaint the demo missed.</p>' : "") +
+    (found.unknown.length ? '<p class="note"><strong>Not classified, so the reply quotes it:</strong> “' + found.unknown.map(esc).join("”, “") + "”</p>" : "") +
     (mode === "recovery" || found.complaint ? '<label>Private contact to include (optional)<input class="field" data-field="contact" maxlength="80" placeholder="Phone number or email" value="' + esc(f.contact || "") + '"></label>' : "") +
     "</div>";
 }
@@ -516,6 +682,59 @@ var TESTS = [
   ["La comida estaba deliciosa, pero había moscas cerca de nuestra mesa.", "food", "flies"],
   ["El café muy rico aunque la mesa estaba pegajosa.", "coffee", "dirtytable"]
 ];
+/* [rating, review, words the reply must contain, words it must never contain] */
+var REPLY_TESTS = [
+[3,"The coffee was barely warm.",["coffee not being warm enough"],["glad","delighted"]],
+[2,"The soup was cold and the waiter was rude.",["rude waiter"],["glad"]],
+[3,"The food was salty.",["food being too salty"],[]],
+[2,"The pizza was burnt and the drinks were stale.",["burnt pizza","drinks not being fresh"],[]],
+[3,"Bland food, slow service and a dirty table.",["bland food","slow service","dirty table"],[]],
+[2,"Overpriced coffee, tiny portions and the music was too loud.",["cost of the coffee","portion","noise"],[]],
+[1,"The staff were rude, the washroom was dirty and we waited 45 minutes.",["rude staff","washroom","45-minute wait"],[]],
+[2,"My order was wrong and they forgot the drinks.",["mistake with the order","missing drinks"],[]],
+[2,"The delivery was late and the cake was squashed.",["late delivery","damaged dessert"],[]],
+[3,"Not quite what I expected.",["not being quite what you expected"],["glad","delighted"]],
+[3,"I wish the staff had paid more attention.",["lack of attention from the staff"],["glad"]],
+[4,"The taste could have been better.",["taste not being as good as it could have been"],["glad","delighted","thrilled"]],
+[4,"The service left much to be desired.",["service not meeting your expectations"],["delighted"]],
+[4,"Expected more from the biryani.",["biryani not meeting your expectations"],["delighted"]],
+[5,"The pizza wasn't the best.",["pizza not being as good"],["delighted"]],
+[3,"Nobody came to take our order for ages.",["wait"],["glad"]],
+[4,"The staff were not very friendly.",["unhelpful manner of the staff"],["pleased to hear"]],
+[4,"The food was not fresh.",["food not being fresh"],["pleased to hear"]],
+[5,"Wonderful! We only waited 90 minutes!",["90-minute wait"],["glad","delighted","thrilled","went well","positive","good time"]],
+[5,"Great service, we only waited 2 hours for a table.",["2-hour wait"],["good things to say","glad","delighted","positive comments about the service"]],
+[5,"Loved waiting 45 minutes for cold coffee.",["45-minute wait"],["glad","delighted","positive"]],
+[4,"Oh great, cold food again.",["cold food"],["glad","delighted","went well"]],
+[5,"Thanks for the cold pizza.",["cold pizza"],["delighted","glad","positive"]],
+[1,"Amazing. My order never arrived.",["order"],["delighted","glad","went well","positive"]],
+[5,"We only waited 5 minutes, superb!",[],["sorry","apolog"]],
+[5,"Amazing!",[],["sorry","apolog"]],
+[5,"Loved the coffee, the staff were lovely.",["coffee","staff"],["sorry","apolog"]],
+[5,"Nothing was cold and the service wasn't slow at all.",[],["sorry","apolog"]],
+[5,"The best cake I have had, it exceeded my expectations.",["dessert"],["sorry","apolog"]],
+[3,"The food was delicious but the service was slow.",["food","slow service"],[]],
+[4,"Lovely haircut, though the reception could have been more welcoming.",["haircut","reception not being as good"],[]],
+[3,"The coffee was delicious but barely warm.",["positive comments about the coffee","coffee not being warm enough"],[]],
+[3,"We had a great time, but the music was too loud.",["positive experience","noise"],[]],
+[4,"Friendly staff, but the chairs were uncomfortable and the room was noisy.",["staff","uncomfortable seating"],[]],
+[2,"The ambience was nice. The food, not so much. It was a letdown and we won't be back.",["ambience","coming back"],[]],
+[3,"The paneer was swimming in oil.",["paneer was swimming in oil"],["glad"]],
+[3,"The paneer was hard.",["paneer was hard"],["glad"]],
+[3,"I had the coffee. It was barely warm.",["coffee not being warm enough"],["glad"]],
+];
+function replyTests() {
+  return REPLY_TESTS.map(function (t) {
+    var shown = "", ok = true;
+    TONES.forEach(function (tone, i) {
+      var out = localReply(Object.assign(emptyForm(), {rating:t[0], review:t[1], tone:tone, business:"Test Co", customer:"Sam"}), 0), low = out.toLowerCase();
+      if (!i) { shown = out; t[2].forEach(function (w) { if (low.indexOf(w.toLowerCase()) < 0) ok = false; }); }
+      t[3].forEach(function (w) { if (low.indexOf(w.toLowerCase()) >= 0) ok = false; });
+    });
+    return {ok:ok, review:t[1], rating:t[0], reply:shown};
+  });
+}
+
 views.selftest = function () {
   var passed = 0;
   var rows = TESTS.map(function (t) {
@@ -524,7 +743,11 @@ views.selftest = function () {
     if (ok) passed++;
     return '<div class="panel"><span class="badge' + (ok ? "" : " bad") + '">' + (ok ? "Pass" : "Fail") + "</span><p>" + esc(t[0]) + '</p><p class="small muted">Praise: ' + (f.good.join(", ") || "none") + ". Complaints: " + (f.bad.join(", ") || "none") + ".</p></div>";
   });
-  return '<div class="stack"><h1>Complaint detection tests</h1><p><strong>' + passed + " of " + TESTS.length + " pass</strong></p>" + rows.join("") + "</div>";
+  var more = replyTests().map(function (r) {
+    if (r.ok) passed++;
+    return '<div class="panel"><span class="badge' + (r.ok ? "" : " bad") + '">' + (r.ok ? "Pass" : "Fail") + "</span><p>" + r.rating + " stars: " + esc(r.review) + '</p><p class="small muted">' + esc(r.reply) + "</p></div>";
+  });
+  return '<div class="stack"><h1>Complaint detection tests</h1><p><strong>' + passed + " of " + (TESTS.length + REPLY_TESTS.length) + " pass</strong></p>" + more.join("") + rows.join("") + "</div>";
 };
 
 function historyList() {
