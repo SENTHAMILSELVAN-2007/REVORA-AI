@@ -156,6 +156,10 @@ var TOPICS = [
   ["product", "products?|प्रोडक्ट|producto", "the product", "प्रोडक्ट", "el producto"],
   ["booking", "booking|appointment|reservation|बुकिंग|अपॉइंटमेंट|reserva|cita", "the booking", "बुकिंग", "la reserva"],
   ["presentation", "presentation|प्रस्तुति|presentación", "the presentation", "प्रस्तुति", "la presentación"],
+  ["setting", "how the restaurant looked", "how the restaurant looked", "जगह की सजावट", "la decoración del local"],
+  ["pasta", "pasta", "the pasta", "पास्ता", "la pasta"],
+  ["dosa", "dosas?|डोसा", "the dosa", "डोसा", "la dosa"],
+  ["momos", "momos?|मोमो", "the momos", "मोमो", "los momos"],
   ["foreign", "foreign object", "the foreign object", "बाहरी चीज़", "el objeto extraño"],
   ["unwell", "sick|food poisoning|vomit(?:ed|ing)?|stomach ache|unwell|बीमार|उल्टी|intoxica(?:ci[oó]n|do|da)|enferm[oa]", "feeling unwell", "तबीयत", "el malestar"]
 ].map(function (r) { return {id:r[0], re:words(r[1]), en:r[2], hi:r[3], es:r[4]}; });
@@ -256,6 +260,57 @@ function findProblem(part) {
   return null;
 }
 
+/* ----- Indirect complaints about how staff behaved -----
+   These are matched across a whole sentence, and keep the customer's hedging ("seemed"). */
+var PEOPLE = "barista|bartender|girl serving us|guy serving us|waiters?|waitress(?:es)?|servers?|staff|team|employees?|receptionist|cashier|manager|stylist|host(?:ess)?|man at the counter|woman at the counter|person at the counter";
+var SEEM = "(?:seemed|looked|appeared|sounded|acted|was|were|got)(?: (?:a bit|a little|quite|very|really|rather|so|clearly|visibly|somewhat))?";
+var MOOD = "irritated|annoyed|impatient|frustrated|bothered|grumpy|fed up|bored|uninterested|disinterested|reluctant|unhappy to help";
+var MANNERS = [
+  /* id, words, English, Hindi, Spanish. {who} = the person, {ask} = what set it off */
+  ["mood", "(?<who>" + PEOPLE + ") (?:\\w+ )?" + SEEM + " (?<mood>" + MOOD + ")(?: (?:whenever|when|every time|if) [^,.!?;]*| with (?:us|me))?", "{who} seemed {mood}{ask}", "{who} का व्यवहार चिढ़ा हुआ या रूखा लगा", "{who} pareciera molesto"],
+  ["look", "(?<who>" + PEOPLE + ") gave (?:us|me) (?:a )?(?:dirty|filthy|strange|annoyed) looks?[^,.!?;]*", "{who} gave you an unfriendly look", "{who} ने आपको अजीब नज़र से देखा", "{who} les mirara mal"],
+  ["interrupt", "(?:(?:staff|they) )?(?:made (?:us|me) feel like|(?:felt|seemed) like) (?:we were|i was) (?:interrupting|disturbing)[^,.!?;]*", "you felt you were interrupting", "आपको लगा कि आप उन्हें बीच में टोक रहे हैं", "sintieran que estaban interrumpiendo"],
+  ["phones", "(?:everyone|the staff|staff|they) (?:seemed |was |were )?(?:too )?(?:busy|glued)(?: (?:on|to|with) their phones)[^,.!?;]*", "our staff seemed too busy on their phones to attend to you", "स्टाफ़ अपने फ़ोन में व्यस्त लगा", "el personal pareciera ocupado con sus teléfonos"],
+  ["absent", "(?<who>" + PEOPLE + ") (?:clearly |obviously )?(?:did(?:n't| not) want to be there|huff(?:ed|ing)[^,.!?;]*|kept huffing[^,.!?;]*)", "{who} seemed unenthusiastic about helping", "{who} में मदद करने का उत्साह नहीं दिखा", "{who} no mostrara ganas de atender"],
+  ["smile", "(?<who>" + PEOPLE + ")(?:'s)? smile (?:vanished|disappeared|dropped)[^,.!?;]*", "{who} seemed less welcoming when you asked for something", "{who} का रवैया बदला हुआ लगा", "{who} cambiara de actitud"],
+  ["sighed", "(?<who>" + PEOPLE + ") (?:sighed|rolled (?:his|her|their) eyes)[^,.!?;]*", "{who} appeared put out{ask}", "{who} का व्यवहार चिढ़ा हुआ लगा", "{who} pareciera molesto"],
+  ["short", "(?<who>" + PEOPLE + ") (?:was|were|seemed) (?:(?:a bit|quite|very|rather) )?(?:short|curt|abrupt|dismissive|snappy) (?:with (?:us|me))?", "{who} seemed short with you", "{who} का जवाब रूखा लगा", "{who} respondiera de forma cortante"],
+  ["glance", "(?<who>" + PEOPLE + ") (?:\\w+ )?(?:barely|hardly|never|did(?:n't| not)) (?:even )?(?:glanced?|look(?:ed)?) at (?:us|me)", "{who} barely acknowledged you", "{who} ने आप पर ठीक से ध्यान नहीं दिया", "apenas les prestaran atención"],
+  ["unhappy", "(?<who>" + PEOPLE + ") (?:did(?:n't| not) (?:seem|look|appear)) (?:very )?(?:happy|keen|willing|interested|pleased)[^,.!?;]*", "{who} did not seem glad to help", "{who} मदद करने के इच्छुक नहीं लगे", "{who} no pareciera tener ganas de ayudar"],
+  ["nobody", "(?:nobody|no one|none of (?:them|the staff)) (?:really )?(?:looked|seemed|appeared|was) (?:very |at all )?(?:happy|keen|willing|interested|bothered|eager|glad)(?: (?:to|in) [^,.!?;]*)?", "nobody seemed keen to help", "कोई भी मदद करने का इच्छुक नहीं लगा", "nadie pareciera tener ganas de atender"],
+  ["asking", "(?:felt|feel) (?:(?:a bit|very|really|quite|so) )?(?:uncomfortable|awkward|guilty|nervous|bad) (?:about )?(?:asking|to ask)[^,.!?;]*", "you felt uncomfortable asking for help", "आपको मदद माँगने में असहज महसूस हुआ", "pedir ayuda resultara incómodo"],
+  ["burden", "(?:(?:they |staff )?(?:acted|behaved|made (?:us|me) feel|treated (?:us|me)) [^,.!?;]*(?:burden|nuisance|bother|chore|inconvenience)|(?:felt|seemed) (?:like )?(?:we|i) (?:were|was) (?:a (?:burden|nuisance|bother)|bothering [^,.!?;]*))", "you were made to feel that helping you was a bother", "आपको ऐसा महसूस हुआ कि आपकी मदद करना बोझ है", "se sintiera que atenderles era una molestia"]
+].map(function (r) { return {id:r[0], re:new RegExp("(?<![\\p{L}\\p{M}])(?:" + r[1] + ")(?![\\p{L}\\p{M}])", "iu"), en:r[2], hi:r[3], es:r[4]}; });
+var THAT = {
+  en: ["We are sorry that {c}.", "We're really sorry that {c}.", "Sorry that {c}.", "We sincerely apologise that {c}."],
+  en2: ["We are also sorry that {c}.", "And we're sorry that {c}.", "Sorry too that {c}.", "We also apologise that {c}."],
+  hi: ["हमें खेद है कि {c}।", "हमें सच में अफ़सोस है कि {c}।", "सॉरी कि {c}।", "हम क्षमा चाहते हैं कि {c}।"],
+  es: ["Lamentamos que {c}.", "Sentimos mucho que {c}.", "Perdona que {c}.", "Le pedimos disculpas por que {c}."],
+  welcome: ["Asking for assistance should always feel comfortable.", "You should always feel welcome to ask us for anything!", "You should never feel awkward asking us for something.", "Every guest deserves to feel welcome when asking for help."]
+};
+function mannerMatch(sentence) {
+  for (var i = 0; i < MANNERS.length; i++) {
+    var m = sentence.match(MANNERS[i].re);
+    if (!m) continue;
+    /* "the waiter never seemed annoyed" is not a complaint */
+    var before = sentence.slice(0, m.index).split(/\s+/).slice(-3).join(" ");
+    if (["mood","sighed","short"].indexOf(MANNERS[i].id) >= 0 && /\b(never|not|no one|nobody)\b|n't\b/i.test(before + " " + m[0])) continue;
+    var who = m.groups && m.groups.who ? m.groups.who.toLowerCase() : "";
+    return {manner:MANNERS[i], text:m[0], who:who, mood:m.groups && m.groups.mood ? m.groups.mood.toLowerCase() : "",
+      ask:/\bask(?:ed|ing)? (?:for )?/i.test(m[0]), topic:/wait|server/.test(who) ? "waiter" : "staff"};
+  }
+  return null;
+}
+/* The complaint as a short clause, using only what the review said. */
+function mannerClause(x, lang) {
+  var who = x.who;
+  if (lang === "hi") return x.manner.hi.replace("{who}", /wait|server/.test(who) ? "वेटर" : /recept/.test(who) ? "रिसेप्शन स्टाफ़" : "स्टाफ़");
+  if (lang === "es") return x.manner.es.replace("{who}", /wait|server/.test(who) ? "el camarero" : /recept/.test(who) ? "el personal de recepción" : "el personal");
+  who = /serving us/.test(who) ? "the person serving you" : /counter/.test(who) ? "the person at the counter" : /^(staff|team)$/.test(who) ? "our " + who : who ? "our " + who.replace(/waitresses$/, "waitress").replace(/(waiter|server|employee)s$/, "$1") : "";
+  var mood = x.mood === "unhappy to help" ? "unhappy to help" : x.mood;
+  return x.manner.en.replace("{who}", who).replace("{mood}", mood).replace("{ask}", x.ask ? " when you asked for things" : "");
+}
+
 /* Reads the review piece by piece. Returns praise topics and one item for every complaint. */
 function analyse(text) {
   var good = [], items = [], praised = false, sarcasm = false, cheers = 0, loosePraise = false, others = 0;
@@ -275,6 +330,12 @@ function analyse(text) {
       var o = safety.object, key = "object-" + o[0];
       if (!items.some(function (x) { return x.key === key; })) items.push({key:key, topic:o[1], problem:null, quote:full.trim(), object:o, dish:safety.dish});
       full = full.replace(safety.text, " ").replace(/^\W*(?:i|we)? ?(?:found|there (?:was|were)|had)?\W*$/i, "");
+    }
+    var manner;
+    while ((manner = mannerMatch(full))) {
+      var mk = "manner-" + manner.manner.id;
+      if (!items.some(function (x) { return x.key === mk; })) items.push({key:mk, topic:manner.topic, problem:null, quote:manner.text, manner:manner.manner, who:manner.who, mood:manner.mood, ask:manner.ask});
+      full = full.replace(manner.text, " ");
     }
     /* "It was cold" in a new sentence still refers to the last thing named */
     if (!/^\s*(?:it|they|this|that)\b/i.test(full)) carried = [];
@@ -324,7 +385,10 @@ function analyse(text) {
       if (isGood) {
         praised = true;
         var got = pending.map(function (x) { return x.id; }).concat(ids); pending = [];
-        if (/\b(?:look(?:s|ed)?|presented)\b/i.test(part)) got = got.map(function (id) { return ["food","cake","pizza","drinks","sandwich","biryani","coffee"].indexOf(id) >= 0 ? "presentation" : id; });
+        if (/\b(?:restaurant|caf[eé]|place)\b.*\blook(?:s|ed)?\b/i.test(part)) got = got.concat("setting");
+        else if (/\b(?:look(?:s|ed)?|presented)\b/i.test(part)) got = got.map(function (id) { return ["food","cake","pizza","drinks","sandwich","biryani","coffee"].indexOf(id) >= 0 ? "presentation" : id; });
+        /* "the staff never seemed annoyed, they were lovely": "they" is the staff */
+        if (!got.length && /^they\b/i.test(part)) got = lastTopics.filter(function (id) { return id === "staff" || id === "waiter"; });
         lastScore = 1;
         addGood(got); sentencePraise = sentencePraise.concat(got);
         if (got.length) lastTopics = got; else loosePraise = true;
@@ -444,6 +508,7 @@ var SAFETY = {
 var ES_DE = function (x) { return ("de " + x).replace(/^de el /, "del "); };
 function describe(item, lang) {
   var t = item.topic ? topic(item.topic) : null, p = item.problem, q = item.quote || "";
+  if (item.manner) return lang === "hi" ? "स्टाफ़ का व्यवहार" : lang === "es" ? "la actitud del personal" : "the way our " + (item.topic === "waiter" ? "waiter" : "staff") + " came across";
   if (item.object) return item.object[lang === "en" ? 3 : lang === "hi" ? 4 : 5];
   if (item.topic === "wait" && item.time) {
     var n = item.time.num, h = item.time.hours;
@@ -594,7 +659,9 @@ function localReply(f, variant) {
   var good = found.good.filter(function (id) { return skip.indexOf(id) < 0; });
   var items = found.items.filter(function (x) { return skip.indexOf(x.key) < 0; });
   function join(n) { return n.length < 2 ? n.join("") : n.slice(0, -1).join(", ") + L.and + n[n.length - 1]; }
-  function names(ids) { return join(ids.map(function (id) { return id === "ambience" && lang === "en" && /atmosphere/i.test(f.review) ? "the atmosphere" : topic(id)[lang]; })); }
+  function names(ids) { return join(ids.map(function (id) { var room = f.review.match(/\b(caf[eé]|place)\b/i);
+    if (id === "setting" && lang === "en" && room) return "how the " + room[1].toLowerCase() + " looked";
+    return id === "ambience" && lang === "en" && /atmosphere/i.test(f.review) ? "the atmosphere" : topic(id)[lang]; })); }
   function pick(v) { v = v[i]; return Array.isArray(v) ? v[variant % v.length] : v; }
 
   var name = f.customer.trim() || L.guest[i];
@@ -623,13 +690,19 @@ function localReply(f, variant) {
     var unwell = items.some(function (x) { return x.topic === "unwell"; });
     var named = [], quoted = [];
     items.forEach(function (x) {
-      if (x.topic === "unwell") return;
+      if (x.topic === "unwell" || x.manner) return;
       var words = describe(x, lang);
       if (words) { if (named.indexOf(words) < 0) named.push(words); } else quoted.push(x.quote);
     });
     if (unwell) lines.push(pick(L.unwell));
+    var manners = items.filter(function (x) { return x.manner; });
+    manners.slice(0, 2).forEach(function (x, n) {
+      var set = THAT[lang === "en" && n ? "en2" : lang];
+      lines.push(set[i].replace("{c}", mannerClause(x, lang)));
+    });
+    if (lang === "en" && manners.some(function (x) { return x.ask || x.manner.id === "asking"; })) lines.push(THAT.welcome[i]);
     var mild = mode !== "recovery" && items.length && items.every(function (x) { return x.mild; });
-    var line = mild ? L.mild : mode === "balanced" && f.rating >= 4 ? L.note : L.sorry;
+    var line = manners.length ? L.alsoSorry : mild ? L.mild : mode === "balanced" && f.rating >= 4 ? L.note : L.sorry;
     for (var k = 0; k < named.length; k += 3) lines.push(pick(k ? L.alsoSorry : line).replace("{x}", join(named.slice(k, k + 3))));
     /* anything we cannot classify is repeated in the customer's own words, so it is not skipped */
     quoted.forEach(function (q) {
@@ -885,7 +958,22 @@ var REPLY_TESTS = [
 [3,"Something hard and plasticky was in my noodles.",["foreign object in your noodles"],["glad","suggestions"]],
 [3,"Nice ambience, though the bill felt steep for what we got.",["ambience","the price"],["poor","billing"]],
 [4,"Great momos. Seating is a bit limited.",["limited seating"],["poor"]],
-[4,"Staff were sweet but we struggled to find anywhere to park.",["limited parking"],["poor"]]
+[4,"Staff were sweet but we struggled to find anywhere to park.",["limited parking"],["poor"]],
+[3,"The restaurant looked beautiful, and the food was delicious. However, our waiter seemed irritated whenever we asked for anything.",["how the restaurant looked","food","our waiter seemed irritated when you asked for things"],["rude","suggestions"]],
+[3,"The waiter seemed irritated.",["our waiter seemed irritated"],["rude","glad"]],
+[3,"Nobody looked happy to help.",["nobody seemed keen to help"],["rude","glad"]],
+[3,"We felt uncomfortable asking for anything.",["you felt uncomfortable asking for help"],["rude","seating"]],
+[3,"The staff seemed annoyed.",["our staff seemed annoyed"],["rude","glad"]],
+[3,"They acted as if helping us was a burden.",["helping you was a bother"],["rude","glad"]],
+[3,"Nobody seemed interested in serving us.",["nobody seemed keen to help"],["rude","glad"]],
+[5,"The staff never seemed annoyed, they were lovely.",["staff"],["sorry","apolog"]],
+[5,"I was annoyed by the traffic, but the staff were lovely.",["staff"],["staff seemed","way our"]],
+[3,"Nice coffee. The barista gave us a dirty look for asking for sugar.",["coffee","our barista gave you an unfriendly look"],["cleanliness"]],
+[3,"Good food, but our waiter kept huffing whenever we called him.",["food","our waiter seemed unenthusiastic"],["suggestions","rude"]],
+[3,"Staff made us feel like we were interrupting their chat.",["you felt you were interrupting"],["rude"]],
+[3,"The girl serving us clearly did not want to be there.",["person serving you"],["rude"]],
+[3,"Everyone seemed too busy on their phones to notice us.",["busy on their phones"],["rude"]],
+[3,"Delicious meal, though the server's smile vanished the moment we asked for a refill.",["food","less welcoming"],["rude"]]
 ];
 function replyTests() {
   return REPLY_TESTS.map(function (t) {
