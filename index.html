@@ -142,7 +142,7 @@ var TOPICS = [
   ["service", "service|सेवा|सर्विस|servicio|atenci[oó]n", "the service", "सेवा", "el servicio"],
   ["price", "price[sd]?|pricing|expensive|overpriced|cheap|कीमत|दाम|महंगा|महंगी|महंगे|precios?|car[oa]s?", "the price", "कीमत", "el precio"],
   ["bill", "bill(?:ing)?|overcharged|charged|बिल|cuenta|cobr(?:o|aron)", "the billing", "बिल", "la cuenta"],
-  ["clean", "clean(?:liness)?|dirty|hygiene|messy|filthy|spotless|सफ़ाई|सफाई|गंदा|गंदी|गंदगी|limpi[oa]|limpieza|suci[oa]", "the cleanliness", "सफ़ाई", "la limpieza"],
+  ["clean", "clean(?:liness)?|unhygienic|unclean|dirty|hygiene|messy|filthy|spotless|सफ़ाई|सफाई|गंदा|गंदी|गंदगी|limpi[oa]|limpieza|suci[oa]", "the cleanliness", "सफ़ाई", "la limpieza"],
   ["washroom", "washrooms?|toilets?|restrooms?|bathrooms?|शौचालय|टॉयलेट|baños?|aseos?", "the washroom", "वॉशरूम", "el baño"],
   ["ambience", "ambien[cs]e|atmosphere|decor|माहौल|ambiente|decoraci[oó]n", "the ambience", "माहौल", "el ambiente"],
   ["noise", "music|noise|noisy|loud|संगीत|शोर|música|ruido|ruidos[oa]", "the noise level", "शोर", "el ruido"],
@@ -158,23 +158,57 @@ var TOPICS = [
   ["unwell", "sick|food poisoning|vomit(?:ed|ing)?|stomach ache|unwell|बीमार|उल्टी|intoxica(?:ci[oó]n|do|da)|enferm[oa]", "feeling unwell", "तबीयत", "el malestar"]
 ].map(function (r) { return {id:r[0], re:words(r[1]), en:r[2], hi:r[3], es:r[4]}; });
 
-var GOOD = words("good|great|lovely|kind|nice|friendly|excellent|amazing|awesome|tasty|delicious|yummy|fresh|clean|spotless|tidy|quick|quickly|fast|prompt|helpful|polite|best|perfect|loved?|enjoyed|liked?|fantastic|wonderful|superb|comfortable|reasonable|happy|recommend(?:ed)?|relaxing|worth it|अच्छा|अच्छी|अच्छे|बढ़िया|शानदार|स्वादिष्ट|साफ़|साफ|मददगार|विनम्र|पसंद|बेहतरीन|buen[oa]?s?|genial(?:es)?|excelentes?|amables?|delicios[oa]s?|ric[oa]s?|limpi[oa]s?|rápid[oa]s?|encant[óoa](?:do|da)?|perfect[oa]s?|recomiendo|increíbles?");
-var BAD = words("bad|poor|rude|slow|cold|dirty|messy|filthy|smelly|smelled|stale|bland|salty|burnt|raw|hard|expensive|overpriced|overcharged|wait(?:ed|ing)?|delay(?:ed)?|late|wrong|missing|worst|terrible|awful|horrible|disappoint(?:ed|ing|ment)?|broken|ignored|unfriendly|unhelpful|noisy|loud|crowded|uncomfortable|sick|unwell|vomit(?:ed|ing)?|food poisoning|cockroach(?:es)?|insects?|refund|average|mediocre|never again|forgot(?:ten)?|pricey|difficult|queue|nobody|could (?:have been|be) \\w+er|could (?:have been|be) better|should have been|needs? improvement|shame|unfortunately|flies|squashed|damaged|behind|charged (?:me |us )?twice|never (?:showed up|arrived|came)|no response|खराब|बेकार|गंदा|गंदी|गंदगी|ठंडा|ठंडी|महंगा|महंगी|महंगे|धीमी|धीमा|बदतमीज़|बदतमीज|इंतज़ार|इंतजार|देरी|बीमार|निराश|बासी|mal[oa]?s?|pésim[oa]|horrible|terrible|lent[oa]s?|frí[oa]s?|suci[oa]s?|car[oa]s?|grosero?a?s?|tard(?:ó|aron)|demora|espera(?:mos|ndo)?|decepcionad[oa]|decepcionante|enferm[oa]|ruidos[oa]");
+var GOOD = words("good|great|lovely|kind|nice|friendly|excellent|amazing|awesome|tasty|delicious|yummy|fresh|clean|spotless|tidy|quick|quickly|fast|prompt|helpful|polite|best|perfect|loved?|enjoyed|liked|(?:i|we) like|fantastic|wonderful|superb|comfortable|reasonable|happy|recommend(?:ed)?|relaxing|worth it|अच्छा|अच्छी|अच्छे|बढ़िया|शानदार|स्वादिष्ट|साफ़|साफ|मददगार|विनम्र|पसंद|बेहतरीन|buen[oa]?s?|genial(?:es)?|excelentes?|amables?|delicios[oa]s?|ric[oa]s?|limpi[oa]s?|rápid[oa]s?|encant[óoa](?:do|da)?|perfect[oa]s?|recomiendo|increíbles?");
+var BAD = words("bad|poor|rude|slow|cold|dirty|messy|filthy|smelly|stale|bland|salty|burnt|raw|hard|expensive|overpriced|overcharged|wait(?:ed|ing)?|delay(?:ed)?|late|wrong|missing|worst|terrible|awful|horrible|disappoint(?:ed|ing|ment)?|broken|ignored|unfriendly|unhelpful|noisy|loud|crowded|uncomfortable|sick|unwell|vomit(?:ed|ing)?|food poisoning|cockroach(?:es)?|insects?|refund|average|mediocre|never again|forgot(?:ten)?|pricey|difficult|queue|nobody|could (?:have been|be) \\w+er|could (?:have been|be) better|should have been|needs? improvement|shame|unfortunately|uninvited|unhygienic|unclean|squashed|damaged|behind|charged (?:me |us )?twice|never (?:showed up|arrived|came)|no response|खराब|बेकार|गंदा|गंदी|गंदगी|ठंडा|ठंडी|महंगा|महंगी|महंगे|धीमी|धीमा|बदतमीज़|बदतमीज|इंतज़ार|इंतजार|देरी|बीमार|निराश|बासी|mal[oa]?s?|pésim[oa]|horrible|terrible|lent[oa]s?|frí[oa]s?|suci[oa]s?|car[oa]s?|grosero?a?s?|tard(?:ó|aron)|demora|espera(?:mos|ndo)?|decepcionad[oa]|decepcionante|enferm[oa]|ruidos[oa]");
 var NEG = words("not|no|never|nothing|wasn['’]?t|weren['’]?t|isn['’]?t|aren['’]?t|didn['’]?t|don['’]?t|doesn['’]?t|couldn['’]?t|hardly|nahi|नहीं|न|nunca|nada|tampoco|sin");
 var FINE = words("no complaints?|nothing to complain|not (?:at all )?bad|never disappoint(?:s|ed)?|no issues?|no problems?|sin quejas|no está mal|कोई शिकायत नहीं");
 var NO_WAIT = words("no (?:waiting|wait|delay|queue)|(?:didn['’]?t|did not) (?:have to )?wait|without (?:any )?(?:waiting|delay)|sin esper(?:a|ar)|इंतज़ार नहीं");
-var RISK = words("sick|food poisoning|vomit\\w*|allerg\\w*|injur\\w*|unsafe|fraud|scam|theft|stole|police|lawyer|legal|harass\\w*|discriminat\\w*|refund|cockroach\\w*|बीमार|धोखा|चोरी|intoxica\\w*|estafa|demanda|reembolso");
+var RISK = words("sick|food poisoning|vomit\\w*|allerg\\w*|injur\\w*|unsafe|fraud|scam|theft|stole|police|lawyer|legal|harass\\w*|discriminat\\w*|refund|cockroach\\w*|rats?|mice|rodents?|infest\\w*|बीमार|धोखा|चोरी|intoxica\\w*|estafa|demanda|reembolso");
+
+/* Specific hygiene problems. Mentioning one counts as a complaint, unless the review says there were none.
+   [id, words to look for, English, Hindi, Spanish] */
+var BAD_SMELL = "(?:bad|foul|awful|horrible|terrible|strange|weird|nasty|damp|rotten|fishy|sewage|drain) (?:smell|odou?r)s?|smell(?:ed|s|t)? (?:really |very |so |a bit )?(?:bad|awful|horrible|terrible|foul|rotten|damp|fishy|off|of (?:drains?|sewage|damp|urine|garbage))|smell the (?:drains?|sewage|toilets?|garbage)|stinks?|stank|reek(?:s|ed|ing)?|stinking|stench|smelly|बदबू|दुर्गंध|mal olor|ol[ií]a (?:muy )?mal|hue?l[ea] mal|apest(?:a|aba|oso)";
+var ISSUES = [
+  ["flies", "(?<!time )flies|fly problem|a fly|fly (?:in|on) (?:my|our|the)|houseflies|मक्खी|मक्खियाँ|मक्खियां|मक्खियों|moscas?", "the flies", "मक्खियों", "las moscas"],
+  ["mosquito", "mosquito(?:es|s)?|मच्छर|मच्छरों", "the mosquitoes", "मच्छरों", "los mosquitos"],
+  ["cockroach", "cock ?roach(?:es)?|roach(?:es)?|कॉकरोच|तिलचट्टा|तिलचट्टे|cucarachas?", "the cockroach sighting", "कॉकरोच", "las cucarachas"],
+  ["rodent", "rats?|mice|a mouse|rodents?|चूहा|चूहे|चूहों|ratas?|ratones|ratón", "the rodent sighting", "चूहे", "los roedores"],
+  ["ants", "ants|an ant|चींटी|चींटियाँ|चींटियां|चींटियों|hormigas?", "the ants", "चींटियों", "las hormigas"],
+  ["insects", "wasps?|insects?|bugs?|creepy[- ]crawl(?:y|ies)|buzzing (?:around|over|near|about)|swatt(?:ed|ing)|(?:something|things?) crawling|crawling (?:on|over|across)|कीड़ा|कीड़े|कीड़ों|insectos?|bichos?", "the insects", "कीड़े-मकौड़ों", "los insectos"],
+  ["pests", "pests?|infest(?:ed|ation)|plaga", "the pest problem", "कीटों", "la plaga"],
+  ["dirtytable", "(?:dirty|filthy|sticky|greasy|unclean|messy) tables?|tables?(?: \\w+){0,2} (?:dirty|filthy|sticky|greasy|unclean|messy|not clean|not (?:been )?(?:wiped|cleaned)|covered (?:in|with) (?:crumbs|spills|food))|table(?:s)? (?:had not|was not|were not) (?:been )?(?:cleared|cleaned|wiped)|tables? (?:wasn['’]?t|hadn['’]?t been|weren['’]?t) (?:clean(?:ed)?|wiped)|wipe (?:the|our) table ourselves|crumbs (?:all over|on) (?:the|our) table|गंदी (?:टेबल|मेज़|मेज)|(?:टेबल|मेज़|मेज) (?:\\S+ )?(?:गंदी|गंदा|चिपचिपी)|mesas? (?:\\S+ ){0,2}(?:sucias?|pegajosas?)", "the dirty table", "गंदी टेबल", "la mesa sucia"],
+  ["tableware", "(?:dirty|stained|greasy|unwashed) (?:plates?|cups?|glass(?:es)?|spoons?|forks?|cutlery|crockery)|(?:plates?|cups?|glass(?:es)?|spoons?|forks?|cutlery|crockery) (?:was |were )?(?:dirty|stained|greasy|unwashed)|lipstick (?:mark|stain)s?|गंदे (?:बर्तन|प्लेट|गिलास)|(?:platos?|vasos?|cubiertos) sucios?", "the dirty tableware", "गंदे बर्तनों", "la vajilla sucia"],
+  ["floor", "(?:dirty|sticky|filthy|greasy) floors?|floors? (?:was |were )?(?:dirty|sticky|filthy|greasy)|गंदा फ़र्श|गंदा फर्श|suelo sucio", "the dirty floor", "गंदे फ़र्श", "el suelo sucio"],
+  ["hair", "a hair\\b|hair (?:in|on) (?:my|our|the)|(?:found|was) hair|में (?:एक )?बाल|un pelo|pelos? en", "the hair you found", "बाल निकलने", "el pelo encontrado"],
+  ["mould", "mou?ld(?:y)?|fungus|फफूंद|फफूँद|moho", "the mould", "फफूंद", "el moho"],
+  ["smell", BAD_SMELL, "the bad smell", "बदबू", "el mal olor"]
+].map(function (r) { return {id:r[0], re:words(r[1]), en:r[2], hi:r[3], es:r[4], issue:true}; });
+TOPICS = TOPICS.concat(ISSUES);
+
+/* "no flies", "didn't see a single insect", "कोई मक्खी नहीं" */
+var DENIED = new RegExp("(?<![\\p{L}\\p{M}])(?:no|not a single|not any|without|zero|free (?:of|from)|never (?:saw|seen|had|any)|(?:didn['’]?t|did not) (?:see|notice|find|have) (?:a |any |a single )?|(?:wasn['’]?t|weren['’]?t) (?:a |any |a single )?|sin|ning[uú]na?|no hab[ií]a)\\s+(?:\\p{L}+\\s+){0,1}?(?:" + ISSUES.map(function (t) { return t.re.source; }).join("|") + ")|pest[- ]free|कोई .*नहीं", "iu");
+/* Where something happened is not what went wrong: "flies near our table" is not about the seating. */
+var PLACE = /\b(?:near|by|around|next to|beside|under|over|on|at) (?:our|the|my) (?:table|seats?|counter|food|plates?)\b|cerca de (?:nuestra|la) mesa|(?:हमारी )?(?:टेबल|मेज़|मेज) के (?:पास|आसपास)/ig;
 
 /* Reads the review piece by piece and sorts what it finds. */
 function analyse(text) {
   var good = [], bad = [], unknown = [], praised = false;
   function add(list, ids) { ids.forEach(function (id) { if (list.indexOf(id) < 0) list.push(id); }); }
-  String(text || "").split(/[.!?;\n।]+|(?<![\p{L}\p{M}])(?:but|however|although|though|except|yet|लेकिन|मगर|पर(?=\s+[^,]*(?:था|थी|थे))|pero|aunque)(?![\p{L}\p{M}])/iu).forEach(function (sentence) {
+  String(text || "").split(/[.!?;\n।]+|(?<![\p{L}\p{M}])(?:despite|but|however|although|though|except|yet|लेकिन|मगर|पर(?=\s+[^,]*(?:था|थी|थे))|pero|aunque)(?![\p{L}\p{M}])/iu).forEach(function (sentence) {
     var waiting = [], last = 0;
     sentence.split(/,|(?<![\p{L}\p{M}])(?:and|और|y)(?![\p{L}\p{M}])/iu).forEach(function (part) {
       if (!part.trim()) return;
       part = part.replace(/waiting (room|area)/ig, "lounge");
-      var ids = TOPICS.filter(function (t) { return t.re.test(part); }).map(function (t) { return t.id; });
+      var elsewhere = part.replace(PLACE, "");
+      var ids = TOPICS.filter(function (t) { return t.re.test(t.issue ? part : elsewhere); }).map(function (t) { return t.id; });
+      var issues = ids.filter(function (id) { return topic(id).issue; });
+      if (issues.length) {
+        waiting = [];
+        if (DENIED.test(part)) { add(good, ["clean"]); praised = true; last = 1; return; }
+        /* name the actual problem, not the table or dish it happened near */
+        add(bad, issues.concat(ids.filter(function (id) { return ["washroom","staff","waiter","service"].indexOf(id) >= 0; })));
+        last = -1; return;
+      }
       var score = 0;
       if (ids.indexOf("washroom") >= 0) ids = ids.filter(function (id) { return id !== "clean"; });
       if (ids.indexOf("clean") >= 0) ids = ids.filter(function (id) { return id !== "seating"; });
@@ -220,7 +254,7 @@ var PHRASES = {
     praise: ["We are pleased to hear your positive comments about {x}.", "We're so happy you had good things to say about {x}!", "Glad {x} got a thumbs up.", "It is kind of you to speak well of {x}."],
     generalPraise: ["We are delighted to hear that you had a positive experience.", "We're thrilled you had a good time!", "So glad it went well.", "It means a lot to know you had a good experience."],
     sorry: ["We are sorry about {x}, and we take your comments seriously.", "We're really sorry about {x}. That's not what we want for you.", "Sorry about {x}, that's on us to look at.", "We sincerely apologise for {x}. You deserved better."],
-    note: ["We have noted your concern about {x}.", "Thanks for flagging {x}, and sorry it wasn't right.", "Fair point on {x}, sorry about that.", "We are sorry that {x} let you down."],
+    note: ["We are sorry about {x} and have noted your concern.", "Thanks for flagging {x}, and sorry it wasn't right.", "Fair point on {x}, sorry about that.", "We are sorry that {x} let you down."],
     unwell: ["We are very sorry to hear that you felt unwell, and we want to understand what happened.", "We're so sorry to hear you felt unwell, and we'd like to understand what happened.", "Really sorry to hear you felt unwell. We want to find out what happened.", "We are truly sorry to hear that you felt unwell. We want to understand what happened."],
     other: ["We are also sorry about the problem you described.", "And we're sorry about the other trouble you mentioned.", "Sorry about the other thing you mentioned too.", "We are also truly sorry for the other difficulty you described."],
     sorryAll: ["We are sorry that your experience did not meet your expectations.", "We're sorry we didn't get this right for you.", "Sorry we missed the mark.", "We are truly sorry that we let you down."],
@@ -238,7 +272,7 @@ var PHRASES = {
     praise: ["{x} के बारे में आपकी सकारात्मक टिप्पणी के लिए धन्यवाद।", "{x} के बारे में आपकी तारीफ़ पढ़कर बहुत खुशी हुई!", "{x} वाली तारीफ़ के लिए शुक्रिया, मज़ा आ गया।", "{x} के बारे में इतने अच्छे शब्द कहना आपकी उदारता है।"],
     generalPraise: ["आपका अनुभव अच्छा रहा, यह जानकर हमें प्रसन्नता हुई।", "आपका अनुभव अच्छा रहा, सुनकर दिल खुश हो गया!", "सब बढ़िया रहा, जानकर अच्छा लगा।", "आपका अनुभव अच्छा रहा, यह हमारे लिए बहुत मायने रखता है।"],
     sorry: ["{x} को लेकर हुई असुविधा के लिए हमें खेद है।", "{x} को लेकर हुई परेशानी के लिए हमें सच में अफ़सोस है।", "{x} वाली दिक्कत के लिए सॉरी।", "{x} को लेकर हुई परेशानी के लिए हम दिल से क्षमा चाहते हैं।"],
-    note: ["{x} के बारे में आपकी बात हमने नोट कर ली है।", "{x} के बारे में बताने के लिए शुक्रिया, कमी के लिए माफ़ कीजिए।", "{x} वाली बात सही है, सॉरी।", "{x} से आपको निराशा हुई, इसका हमें खेद है।"],
+    note: ["{x} को लेकर हमें खेद है, और आपकी बात हमने नोट कर ली है।", "{x} के बारे में बताने के लिए शुक्रिया, कमी के लिए माफ़ कीजिए।", "{x} वाली बात सही है, सॉरी।", "{x} से आपको निराशा हुई, इसका हमें खेद है।"],
     unwell: ["आपकी तबीयत खराब होने की बात जानकर हमें बहुत खेद है। हम पूरी बात समझना चाहते हैं।", "आपकी तबीयत बिगड़ी, यह सुनकर बहुत अफ़सोस हुआ। हम जानना चाहेंगे कि क्या हुआ।", "तबीयत खराब होने के बारे में सुनकर बुरा लगा। बताइए क्या हुआ।", "आपकी तबीयत खराब हुई, यह जानकर हम बहुत दुखी हैं। हम पूरी बात समझना चाहते हैं।"],
     other: ["आपकी बताई दूसरी समस्या के लिए भी हमें खेद है।", "आपने जो और दिक्कत बताई, उसके लिए भी माफ़ कीजिए।", "बाकी दिक्कत के लिए भी सॉरी।", "आपकी बताई दूसरी परेशानी के लिए भी हम क्षमा चाहते हैं।"],
     sorryAll: ["आपका अनुभव उम्मीद के अनुसार नहीं रहा, इसके लिए हमें खेद है।", "हम आपकी उम्मीद पूरी नहीं कर पाए, इसका हमें अफ़सोस है।", "इस बार बात नहीं बनी, सॉरी।", "हम आपको निराश करने के लिए दिल से क्षमा चाहते हैं।"],
@@ -250,13 +284,13 @@ var PHRASES = {
     contact: "आप हमसे {c} पर संपर्क कर सकते हैं।", business: "हमारे काम"
   },
   es: {
-    and: " y ", guest: ["estimado cliente","","","estimado cliente"],
+    and: " y ", guest: ["cliente","","","cliente"],
     open: ["Estimado/a {n}:", "¡Hola, {n}!", "¡Qué tal, {n}!", "Apreciado/a {n}:"],
     thanks: ["Le agradecemos su opinión sobre {b}.", "¡Muchas gracias por contarnos tu experiencia en {b}!", "¡Gracias por tu reseña!", "Le agradecemos su sinceridad al compartir su experiencia."],
     praise: ["Nos complace recibir sus comentarios positivos sobre {x}.", "¡Qué alegría leer tus buenas palabras sobre {x}!", "¡Genial lo que cuentas sobre {x}!", "Es muy amable de su parte hablar bien sobre {x}."],
     generalPraise: ["Nos complace saber que su experiencia fue positiva.", "¡Qué alegría que lo pasaras bien!", "¡Qué bien que todo fuera genial!", "Significa mucho saber que su experiencia fue buena."],
     sorry: ["Lamentamos el problema con {x} y tomamos en serio sus comentarios.", "Sentimos mucho lo que pasó con {x}. No es lo que queremos para ti.", "Perdona por el fallo con {x}.", "Le pedimos sinceras disculpas por lo ocurrido con {x}."],
-    note: ["Tomamos nota de su comentario sobre {x}.", "Gracias por avisarnos sobre {x}, y perdona.", "Apuntado lo de {x}, perdona.", "Sentimos que le decepcionara lo relacionado con {x}."],
+    note: ["Pedimos disculpas por {x} y tomamos nota de su comentario.", "Gracias por avisarnos sobre {x}, y perdona.", "Apuntado lo de {x}, perdona.", "Sentimos que le decepcionara lo relacionado con {x}."],
     unwell: ["Lamentamos mucho saber que se sintió mal y queremos entender lo ocurrido.", "Sentimos muchísimo que te sintieras mal y queremos saber qué pasó.", "Vaya, sentimos que te sintieras mal. Queremos saber qué pasó.", "Lamentamos de verdad que se sintiera mal. Queremos entender lo ocurrido."],
     other: ["Lamentamos también el otro problema que describe.", "Y sentimos también lo demás que nos cuentas.", "Perdona también por lo otro.", "Le pedimos disculpas también por la otra dificultad que describe."],
     sorryAll: ["Lamentamos que su experiencia no fuera la esperada.", "Sentimos no haber acertado contigo.", "Perdona, esta vez fallamos.", "Lamentamos sinceramente haberle decepcionado."],
@@ -454,6 +488,45 @@ var views = {
   }
 };
 
+/* [review, praise ids, complaint ids] */
+var TESTS = [
+  ["The food was delicious. Shame about the flies near our table.", "food", "flies"],
+  ["Loved the coffee, but we spent the whole time swatting at something.", "coffee", "insects"],
+  ["Tasty pizza, although something was buzzing around our food.", "pizza", "insects"],
+  ["Great biryani despite the cockroach that ran past.", "biryani", "cockroach"],
+  ["Friendly staff. A rat ran under our table.", "staff", "rodent"],
+  ["Nice cake, ants were all over the counter.", "cake", "ants"],
+  ["Good tea but we were eaten alive by mosquitoes.", "tea", "mosquito"],
+  ["The meal was great, shame our table was still sticky.", "food", "dirtytable"],
+  ["Lovely coffee. We had to wipe the table ourselves.", "coffee", "dirtytable"],
+  ["The staff were kind but you could smell the drains.", "staff", "smell"],
+  ["Delicious food, but there was a strange smell inside.", "food", "smell"],
+  ["The washroom stinks.", "", "smell washroom"],
+  ["Yummy sandwich, pity about the hair in my salad.", "sandwich", "hair"],
+  ["Good service, but the glasses were dirty.", "service", "tableware"],
+  ["Amazing dessert and no flies anywhere.", "cake clean", ""],
+  ["The food smelled amazing.", "food", ""],
+  ["Time flies when the food is this good.", "food", ""],
+  ["Good coffee, but a wasp kept landing on our plates.", "coffee", "insects"],
+  ["Loved the biryani. Sadly the place reeked of fish.", "biryani", "smell"],
+  ["Great pizza but the table had not been cleared.", "pizza", "dirtytable"],
+  ["Yummy food, wish someone had dealt with the fly problem.", "food", "flies"],
+  ["खाना स्वादिष्ट था लेकिन टेबल के पास मक्खियाँ थीं।", "food", "flies"],
+  ["कॉफ़ी अच्छी थी, पर बहुत बदबू आ रही थी।", "coffee", "smell"],
+  ["La comida estaba deliciosa, pero había moscas cerca de nuestra mesa.", "food", "flies"],
+  ["El café muy rico aunque la mesa estaba pegajosa.", "coffee", "dirtytable"]
+];
+views.selftest = function () {
+  var passed = 0;
+  var rows = TESTS.map(function (t) {
+    var f = analyse(t[0]), sorted = function (a) { return a.slice().sort().join(" "); };
+    var ok = sorted(f.good) === sorted(t[1].split(" ").filter(Boolean)) && sorted(f.bad) === sorted(t[2].split(" ").filter(Boolean)) && !f.unknown.length;
+    if (ok) passed++;
+    return '<div class="panel"><span class="badge' + (ok ? "" : " bad") + '">' + (ok ? "Pass" : "Fail") + "</span><p>" + esc(t[0]) + '</p><p class="small muted">Praise: ' + (f.good.join(", ") || "none") + ". Complaints: " + (f.bad.join(", ") || "none") + ".</p></div>";
+  });
+  return '<div class="stack"><h1>Complaint detection tests</h1><p><strong>' + passed + " of " + TESTS.length + " pass</strong></p>" + rows.join("") + "</div>";
+};
+
 function historyList() {
   var q = state.q.toLowerCase();
   var shown = state.history.filter(function (h) {
@@ -589,6 +662,11 @@ document.addEventListener("change", function (e) {
 });
 
 document.getElementById("preview-warning").remove();
+/* Show the right screen if only the #part of the address changes (Safari does not reload then). */
+window.addEventListener("hashchange", function () {
+  var page = location.hash.slice(1);
+  if (views[page]) { state.page = page; render(); window.scrollTo(0, 0); }
+});
 var start = location.hash.slice(1);
 if (views[start]) state.page = start;
 render();
